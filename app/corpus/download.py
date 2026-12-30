@@ -109,6 +109,15 @@ class Downloader:
         return dest
 
 
+class CachedOnly:
+    """Downloader stand-in that serves only files already in the cache (for offline re-runs)."""
+
+    def fetch(self, url: str, dest: Path) -> Path:
+        if not dest.exists():
+            raise DownloadError(f"{url}: not in cache and --offline was given")
+        return dest
+
+
 def make_client(extra_roots: list[Path], timeout_s: float = 15.0) -> httpx.Client:
     return httpx.Client(
         verify=build_ssl_context(extra_roots),

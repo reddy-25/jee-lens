@@ -18,7 +18,7 @@ from typing import Any
 import pymupdf
 import yaml
 
-from app.corpus.download import Downloader, make_client, sha256_file
+from app.corpus.download import CachedOnly, Downloader, make_client, sha256_file
 from app.models.manifest import DocKind, Exam, Manifest, ManifestEntry, Subject
 from app.pipeline.ingestion.text import parse_chapter_heading
 from app.services.storage import ObjectStore
@@ -54,7 +54,11 @@ def _ncert_member_kind(code: str, member: str) -> tuple[DocKind, int | None]:
 
 class CorpusFetcher:
     def __init__(
-        self, downloader: Downloader, store: ObjectStore | None, cache_dir: Path, sources: dict[str, Any]
+        self,
+        downloader: Downloader | CachedOnly,
+        store: ObjectStore | None,
+        cache_dir: Path,
+        sources: dict[str, Any],
     ) -> None:
         self._dl = downloader
         self._store = store
@@ -274,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fetch the JEE Lens corpus from official sources")
     parser.add_argument("--only", default=",".join(SOURCES), help=f"comma list of {SOURCES}")
     parser.add_argument("--no-upload", action="store_true", help="download and hash only, skip S3")
+    parser.add_argument("--offline", action="store_true", help="use only files already in the cache")
     args = parser.parse_args(argv)
     only = tuple(s for s in args.only.split(",") if s)
     if bad := [s for s in only if s not in SOURCES]:
@@ -285,7 +290,8 @@ def main(argv: list[str] | None = None) -> int:
     sources = yaml.safe_load((corpus / "sources.yaml").read_text())
     client = make_client([corpus / "certs" / "isrg-root-ye.pem"])
     store = None if args.no_upload else MinioStore.from_settings(settings)
-    fetcher = CorpusFetcher(Downloader(client), store, settings.cache_dir, sources)
+    downloader = CachedOnly() if args.offline else Downloader(client)
+    fetcher = CorpusFetcher(downloader, store, settings.cache_dir, sources)
     manifest_path = corpus / "manifest.json"
     manifest = fetcher.run(only, load_manifest(manifest_path))
     write_manifest(manifest, manifest_path)
