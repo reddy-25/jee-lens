@@ -71,6 +71,9 @@ class Downloader:
         if dest.exists() and (total is None or dest.stat().st_size == total):
             return dest
         attempt = 0
+        # Progress is measured against the largest size reached so far: a server that ignores Range
+        # restarts the file from zero, which must not count as progress or the loop never ends.
+        high_water = part.stat().st_size if part.exists() else 0
         while True:
             have = part.stat().st_size if part.exists() else 0
             if total is not None and have >= total:
@@ -85,13 +88,14 @@ class Downloader:
                     if have and r.status_code == 200:
                         have = 0  # server ignored Range; restart
                     with part.open("ab" if have else "wb") as f:
-                        for chunk in r.iter_bytes(1 << 16):
+                        for chunk in r.iter_bytes():  # unbuffered, so a drop loses nothing
                             f.write(chunk)
                 if total is None:
                     break
             except (httpx.TransportError, httpx.RemoteProtocolError) as exc:
-                progressed = part.exists() and part.stat().st_size > have
-                attempt = 0 if progressed else attempt + 1
+                size_now = part.stat().st_size if part.exists() else 0
+                attempt = 0 if size_now > high_water else attempt + 1
+                high_water = max(high_water, size_now)
                 if attempt >= self._max_attempts:
                     raise DownloadError(f"{url}: gave up after {attempt} attempts: {exc}") from exc
                 delay = min(self._max_backoff_s, self._backoff_s * (2 ** min(attempt, 5)))
