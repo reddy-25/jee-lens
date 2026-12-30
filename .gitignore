@@ -1,0 +1,18 @@
+# Copyrighted corpus files are never committed; only scripts + manifest live in corpus/.
+corpus/.cache/
+*.pdf
+*.zip
+*.jpg
+*.png
+
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.egg-info/
