@@ -1,0 +1,107 @@
+# Curated list of official sources. corpus/fetch.py expands these into corpus/manifest.json.
+# Only official publishers are listed; see corpus/README.md for what is missing and why.
+
+ncert_license: &ncert "(c) NCERT. Free to read and download from ncert.nic.in; not redistributed here."
+jeeadv_license: &jeeadv "(c) JEE (Advanced) organising IITs. Official archive copy; not redistributed here."
+nta_license: &nta "(c) National Testing Agency. Official copy from jeemain.nta.nic.in; not redistributed here."
+
+# Chapter titles follow the rationalised (2023+) editions; the fetcher cross-checks each chapter number
+# against the heading printed on the chapter's first page.
+ncert_books:
+  - {code: keph1, class_level: 11, subject: physics, part: 1, title: "Physics Part I", url: "https://ncert.nic.in/textbook/pdf/keph1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Units and Measurement", "Motion in a Straight Line", "Motion in a Plane", "Laws of Motion", "Work, Energy and Power", "System of Particles and Rotational Motion", "Gravitation"]}
+  - {code: keph2, class_level: 11, subject: physics, part: 2, title: "Physics Part II", url: "https://ncert.nic.in/textbook/pdf/keph2dd.zip", license: *ncert,
+     first_chapter: 8, chapters: ["Mechanical Properties of Solids", "Mechanical Properties of Fluids", "Thermal Properties of Matter", "Thermodynamics", "Kinetic Theory", "Oscillations", "Waves"]}
+  - {code: kech1, class_level: 11, subject: chemistry, part: 1, title: "Chemistry Part I", url: "https://ncert.nic.in/textbook/pdf/kech1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Some Basic Concepts of Chemistry", "Structure of Atom", "Classification of Elements and Periodicity in Properties", "Chemical Bonding and Molecular Structure", "Thermodynamics", "Equilibrium"]}
+  - {code: kech2, class_level: 11, subject: chemistry, part: 2, title: "Chemistry Part II", url: "https://ncert.nic.in/textbook/pdf/kech2dd.zip", license: *ncert,
+     first_chapter: 7, chapters: ["Redox Reactions", "Organic Chemistry: Some Basic Principles and Techniques", "Hydrocarbons"]}
+  - {code: kemh1, class_level: 11, subject: maths, part: null, title: "Mathematics", url: "https://ncert.nic.in/textbook/pdf/kemh1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Sets", "Relations and Functions", "Trigonometric Functions", "Complex Numbers and Quadratic Equations", "Linear Inequalities", "Permutations and Combinations", "Binomial Theorem", "Sequences and Series", "Straight Lines", "Conic Sections", "Introduction to Three Dimensional Geometry", "Limits and Derivatives", "Statistics", "Probability"]}
+  - {code: leph1, class_level: 12, subject: physics, part: 1, title: "Physics Part I", url: "https://ncert.nic.in/textbook/pdf/leph1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Electric Charges and Fields", "Electrostatic Potential and Capacitance", "Current Electricity", "Moving Charges and Magnetism", "Magnetism and Matter", "Electromagnetic Induction", "Alternating Current", "Electromagnetic Waves"]}
+  - {code: leph2, class_level: 12, subject: physics, part: 2, title: "Physics Part II", url: "https://ncert.nic.in/textbook/pdf/leph2dd.zip", license: *ncert,
+     first_chapter: 9, chapters: ["Ray Optics and Optical Instruments", "Wave Optics", "Dual Nature of Radiation and Matter", "Atoms", "Nuclei", "Semiconductor Electronics: Materials, Devices and Simple Circuits"]}
+  - {code: lech1, class_level: 12, subject: chemistry, part: 1, title: "Chemistry Part I", url: "https://ncert.nic.in/textbook/pdf/lech1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Solutions", "Electrochemistry", "Chemical Kinetics", "The d- and f-Block Elements", "Coordination Compounds"]}
+  - {code: lech2, class_level: 12, subject: chemistry, part: 2, title: "Chemistry Part II", url: "https://ncert.nic.in/textbook/pdf/lech2dd.zip", license: *ncert,
+     first_chapter: 6, chapters: ["Haloalkanes and Haloarenes", "Alcohols, Phenols and Ethers", "Aldehydes, Ketones and Carboxylic Acids", "Amines", "Biomolecules"]}
+  - {code: lemh1, class_level: 12, subject: maths, part: 1, title: "Mathematics Part I", url: "https://ncert.nic.in/textbook/pdf/lemh1dd.zip", license: *ncert,
+     first_chapter: 1, chapters: ["Relations and Functions", "Inverse Trigonometric Functions", "Matrices", "Determinants", "Continuity and Differentiability", "Application of Derivatives"]}
+  - {code: lemh2, class_level: 12, subject: maths, part: 2, title: "Mathematics Part II", url: "https://ncert.nic.in/textbook/pdf/lemh2dd.zip", license: *ncert,
+     first_chapter: 7, chapters: ["Integrals", "Application of Integrals", "Differential Equations", "Vector Algebra", "Three Dimensional Geometry", "Linear Programming", "Probability"]}
+
+jee_advanced_papers:
+  - {year: 2007, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2007_1.pdf", license: *jeeadv}
+  - {year: 2007, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2007_2.pdf", license: *jeeadv}
+  - {year: 2008, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2008_1.pdf", license: *jeeadv}
+  - {year: 2008, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2008_2.pdf", license: *jeeadv}
+  - {year: 2009, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2009_1.pdf", license: *jeeadv}
+  - {year: 2009, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2009_2.pdf", license: *jeeadv}
+  - {year: 2010, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2010_1.pdf", license: *jeeadv}
+  - {year: 2010, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2010_2.pdf", license: *jeeadv}
+  - {year: 2011, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2011_1.pdf", license: *jeeadv}
+  - {year: 2011, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2011_2.pdf", license: *jeeadv}
+  - {year: 2012, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2012_1.pdf", license: *jeeadv}
+  - {year: 2012, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2012_2.pdf", license: *jeeadv}
+  - {year: 2013, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2013_1.pdf", license: *jeeadv}
+  - {year: 2013, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2013_2.pdf", license: *jeeadv}
+  - {year: 2014, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2014_1.pdf", license: *jeeadv}
+  - {year: 2014, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2014_2.pdf", license: *jeeadv}
+  - {year: 2015, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2015_1.pdf", license: *jeeadv}
+  - {year: 2015, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2015_2.pdf", license: *jeeadv}
+  - {year: 2016, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2016_1.pdf", license: *jeeadv}
+  - {year: 2016, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2016_2.pdf", license: *jeeadv}
+  - {year: 2017, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2017_1.pdf", license: *jeeadv}
+  - {year: 2017, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2017_2.pdf", license: *jeeadv}
+  - {year: 2018, paper: 1, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2018_1.pdf", license: *jeeadv}
+  - {year: 2018, paper: 2, language: en+hi, url: "https://jeeadv.ac.in/past_qps/2018_2.pdf", license: *jeeadv}
+  - {year: 2019, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2019_1_English.pdf", license: *jeeadv}
+  - {year: 2019, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2019_2_English.pdf", license: *jeeadv}
+  - {year: 2020, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2020_1_English.pdf", license: *jeeadv}
+  - {year: 2020, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2020_2_English.pdf", license: *jeeadv}
+  - {year: 2021, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2021_1_English.pdf", license: *jeeadv}
+  - {year: 2021, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2021_2_English.pdf", license: *jeeadv}
+  - {year: 2022, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2022_1_English.pdf", license: *jeeadv}
+  - {year: 2022, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2022_2_English.pdf", license: *jeeadv}
+  - {year: 2023, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2023_1_English.pdf", license: *jeeadv}
+  - {year: 2023, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2023_2_English.pdf", license: *jeeadv}
+  - {year: 2024, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2024_1_English.pdf", license: *jeeadv}
+  - {year: 2024, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2024_2_English.pdf", license: *jeeadv}
+  - {year: 2025, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2025_1_English.pdf", license: *jeeadv}
+  - {year: 2025, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2025_2_English.pdf", license: *jeeadv}
+  - {year: 2026, paper: 1, language: en, url: "https://jeeadv.ac.in/past_qps/2026_1_English.pdf", license: *jeeadv}
+  - {year: 2026, paper: 2, language: en, url: "https://jeeadv.ac.in/past_qps/2026_2_English.pdf", license: *jeeadv}
+
+# B.E./B.Tech (paper 1) question papers NTA published on jeemain.nta.nic.in/question-papers-2025/ and the archive.
+jee_main_papers:
+  - {exam_date: 2025-01-23, session: 1, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/20261120569639672.pdf", license: *nta}
+  - {exam_date: 2025-01-28, session: 1, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/202611201173848642.pdf", license: *nta}
+  - {exam_date: 2025-04-02, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads/2026/11/2026112046597796.pdf", license: *nta}
+  - {exam_date: 2025-04-02, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/202611201861541815.pdf", license: *nta}
+  - {exam_date: 2025-04-03, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads/2026/11/202611201343557125.pdf", license: *nta}
+  - {exam_date: 2025-04-03, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads/2026/11/2026112014447862.pdf", license: *nta}
+  - {exam_date: 2025-04-04, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/2026112022376238.pdf", license: *nta}
+  - {exam_date: 2025-04-04, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/202611201015393057.pdf", license: *nta}
+  - {exam_date: 2025-04-07, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/202611201193130010.pdf", license: *nta}
+  - {exam_date: 2025-04-07, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/20261120998443382.pdf", license: *nta}
+  - {exam_date: 2025-04-08, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/11/20261120756935664.pdf", license: *nta}
+  - {exam_date: 2026-04-02, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/202604092096865379.pdf", license: *nta}
+  - {exam_date: 2026-04-02, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409481957146.pdf", license: *nta}
+  - {exam_date: 2026-04-04, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/202604091916616339.pdf", license: *nta}
+  - {exam_date: 2026-04-04, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409432593766.pdf", license: *nta}
+  - {exam_date: 2026-04-05, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409828731207.pdf", license: *nta}
+  - {exam_date: 2026-04-05, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409829414602.pdf", license: *nta}
+  - {exam_date: 2026-04-06, session: 2, shift: 1, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/202604092007095665.pdf", license: *nta}
+  - {exam_date: 2026-04-06, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409725707538.pdf", license: *nta}
+  - {exam_date: 2026-04-08, session: 2, shift: 2, language: en, url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260409932754345.pdf", license: *nta}
+
+# Final keys map NTA question ids to correct option ids (or numeric answers).
+jee_main_keys:
+  - {year: 2025, session: 1, title: "Session 1 B.E./B.Tech final answer key (as on 10.02.2025)", url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2025/02/2025021039.pdf", license: *nta}
+  - {year: 2025, session: 2, title: "Session 2 Paper 1 (B.E./B.Tech) final answer keys", url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2025/04/2025041892.pdf", license: *nta}
+  - {year: 2026, session: 2, title: "Session 2 (B.E./B.Tech) final answer keys", url: "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/04/20260420409057044.pdf", license: *nta}
+
+jeebench:
+  url: "https://github.com/dair-iitd/jeebench/raw/main/data.zip"
+  license: "MIT License, (c) 2023 DAIR Group, IIT Delhi (github.com/dair-iitd/jeebench/blob/main/LICENSE). Question text originates from JEE (Advanced) papers."
