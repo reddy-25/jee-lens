@@ -1,0 +1,42 @@
+=== page 1
+JEE (Advanced) 2099
+Paper 1
+1/2
+SECTION 1 (Maximum Marks: 8)
+• This section contains TWO (02) questions.
+• Each question has FOUR options (A), (B), (C) and (D). ONE OR MORE THAN ONE of these four
+option(s) is(are) correct answer(s).
+Full Marks : ൅4 ONLY if (all) the correct option(s) is(are) chosen;
+Partial Marks : ൅1 If two or more options are correct but ONLY one option is chosen;
+Negative Marks : െ2 In all other cases.
+Q.1 Which of the following numbers are prime?
+(A) 2 (B) 4
+(C) 5 (D) 9
+Q.2 Which of the following functions are even?
+(A) cos x
+(B) sin x
+(C) x^2
+(D) x^3
+Mathematics
+=== page 2
+JEE (Advanced) 2099
+Paper 1
+2/2
+SECTION 2 (Maximum Marks: 4)
+• The answer to each question is a NON-NEGATIVE INTEGER.
+Full Marks : +4 If ONLY the correct integer is entered;
+Zero Marks : 0 In all other cases.
+Q.3 The number of positive divisors of 12 is
+END OF THE QUESTION PAPER
+=== page 3
+JEE (Advanced) 2099
+Paper 1
+1/1
+SECTION 1 (Maximum Marks: 3)
+• Each question has FOUR options (A), (B), (C) and (D). ONLY ONE of these four options is the correct
+answer.
+Full Marks : +3 If ONLY the correct option is chosen;
+Negative Marks : −1 In all other cases.
+Q.1 A block of mass 2 kg rests on a frictionless table as shown in the figure. The normal force is
+(A) 19.6 N (B) 9.8 N (C) 0 N (D) 39.2 N
+Physics
