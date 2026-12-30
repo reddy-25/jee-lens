@@ -12,8 +12,7 @@ RUN pip install .
 
 COPY alembic.ini ./
 COPY alembic ./alembic
-COPY corpus/sources.yaml corpus/manifest.json ./corpus/
-COPY corpus/certs ./corpus/certs
+COPY corpus ./corpus
 ENV JEE_CORPUS_DIR=/srv/corpus JEE_CACHE_DIR=/tmp/jee-cache
 
 USER app
