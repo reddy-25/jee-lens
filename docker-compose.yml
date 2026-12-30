@@ -1,0 +1,101 @@
+name: jee-lens
+
+x-app-env: &app-env
+  JEE_DATABASE_URL: postgresql://jee:jee@postgres:5432/jee_lens
+  JEE_REDIS_URL: redis://redis:6379/0
+  JEE_S3_ENDPOINT: minio:9000
+  JEE_S3_ACCESS_KEY: ${JEE_S3_ACCESS_KEY:-jeelens}
+  JEE_S3_SECRET_KEY: ${JEE_S3_SECRET_KEY:-jeelens-secret}
+  JEE_OLLAMA_URL: ${JEE_OLLAMA_URL_DOCKER:-http://host.docker.internal:11434}
+  JEE_RERANKER_URL: ${JEE_RERANKER_URL:-}
+  JEE_OTEL_ENDPOINT: ${JEE_OTEL_ENDPOINT:-}
+  JEE_LOG_LEVEL: ${JEE_LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: jee
+      POSTGRES_PASSWORD: jee
+      POSTGRES_DB: jee_lens
+    ports: ["127.0.0.1:8432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "maintenance_work_mem=256MB"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jee -d jee_lens"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb"]
+    ports: ["127.0.0.1:8479:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 96m }
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z  # community MinIO build; upstream stopped publishing images
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${JEE_S3_ACCESS_KEY:-jeelens}
+      MINIO_ROOT_PASSWORD: ${JEE_S3_SECRET_KEY:-jeelens-secret}
+    ports: ["127.0.0.1:8490:9000", "127.0.0.1:8491:9001"]
+    volumes: [miniodata:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 256m }
+
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: .
+    environment: *app-env
+    ports: ["127.0.0.1:8401:8401"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 384m }
+
+  worker:
+    build: .
+    command: ["python", "-m", "app.workers.main"]
+    environment: *app-env
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 768m }
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
