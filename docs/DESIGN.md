@@ -1,0 +1,238 @@
+# JEE Lens: design
+
+A student photographs a JEE question. JEE Lens reads it, retrieves the NCERT material it depends on,
+solves it with subject-specialist solvers and tools, verifies the answer independently, and explains it
+with citations (NCERT book, chapter, page) that are checked against the real page.
+
+Status: milestone 1 (corpus, ingestion, hybrid search) is built. Everything else here is the target design.
+
+---
+
+## 1. High-level design
+
+### 1.1 Components
+
+```
+                       ┌──────────────────────── sync API (FastAPI :8401) ────────────────────────┐
+ photo / text  ──────► │ /solve ─► Orchestrator (LangGraph) ─► reader ─► researcher ─► solver(s)  │
+                       │                                   ▲            │            │           │
+                       │                                   └─ verifier ◄┘◄───────────┘           │
+                       │                                         │ pass                          │
+                       │                                         ▼                               │
+                       │                                     explainer ─► answer + citations     │
+                       │ /search  /documents  /questions  /ingestion/*  /health  /ready          │
+                       └───────┬───────────────┬────────────────┬──────────────────┬──────────────┘
+                               │               │                │                  │
+                     Postgres + pgvector    Redis (RQ)       MinIO (S3)     LiteLLM gateway / Ollama
+                     docs, pages, chunks,   ingestion        PDFs, page     qwen3-vl:4b, qwen3:4b,
+                     questions, jobs,       queue            images         gemma3:4b, nomic-embed-text,
+                     runs, evals                                            cloud models if keys exist
+                               ▲               │
+                               └── workers ◄───┘   (PDF → pages → chunks → embeddings; paper parsing;
+                                                    VLM captioning; eval runs)
+                       MCP server (stdio/HTTP): search_textbook, read_image, sympy_solve, unit_convert,
+                       constants, periodic_table, past_paper_lookup, solve_question
+```
+
+| Component | Responsibility |
+|---|---|
+| API (FastAPI) | Sync request/response: solve, search, catalog, enqueue ingestion. Stateless; scale horizontally. |
+| Orchestrator | LangGraph state machine with a mostly fixed flow; branches only for routing and verification retries. Enforces budgets. |
+| Subagents | reader, researcher, solver (per subject), verifier, explainer. Each is a node with its own prompt, model and tools. |
+| Workers (RQ on Redis) | Everything slow or bursty: ingestion, VLM page captioning, embedding backfills, eval runs. |
+| Postgres + pgvector | Single store for metadata, text, vectors (HNSW) and full-text (tsvector/GIN). One system to back up and reason about. |
+| MinIO | Original PDFs and rendered page images (local S3; any S3 in production). |
+| Model gateway | LiteLLM in front of Ollama (local) and cloud models; per-agent model choice is configuration, not code. |
+| MCP server | Exposes the same tools to external agents and to our own orchestrator; the whole solver is also a tool. |
+| OpenTelemetry | One trace per request/job; spans per agent step, tool call, retrieval and model call, with token counts. |
+
+### 1.2 Data flow
+
+Ingestion (async): `corpus fetch` downloads from official sources → sha256 → MinIO + `corpus/manifest.json`
+→ `register` upserts `documents` → enqueue one job per document → worker: PDF → pages (text + JPEG) →
+NCERT chapters: structure-aware chunks → embeddings → `chunks` (vector + tsvector); papers: per-question
+records with marking scheme and official answers → `questions`.
+
+Solve (sync, target): image → **reader** (VLM) → `{latex, options, diagram_desc, qtype, subject, chapter_guess}`
+→ **researcher** (hybrid search filtered by subject/chapter guess) → evidence with citations → **router**
+picks the subject solver → **solver** (tools: SymPy, pint, constants, RDKit) → candidate answer + working →
+**verifier** (independent method, unit/format checks) → pass: **explainer**; fail: back to solver with the
+reason (max 2 re-solves) → explanation whose every citation is re-checked against `pages.text`.
+
+### 1.3 Sync API vs background workers
+
+| Sync (request path, p95 target) | Background (RQ) |
+|---|---|
+| `/search` (< 300 ms without reranker) | PDF parsing, page rendering, chunking, embedding |
+| `/documents`, `/questions` (< 50 ms) | VLM captioning of figures / equation-dense pages |
+| `/solve` streaming (budgeted, ≤ 60 s local) | Whole-paper eval runs and ablations |
+| enqueue endpoints (return 202 + job id) | Re-index after a parser or embedding-model change |
+
+### 1.4 Failure handling
+
+- **Budgets** on every solve: max 2 re-solves, token/cost cap, wall-clock timeout. Hitting any of them
+  returns the best candidate marked `verified=false` ("couldn't verify") instead of an error.
+- **Ingestion jobs** are idempotent (pages/chunks/questions for a document are replaced in one transaction),
+  retried by RQ (2 retries, 30 s / 120 s backoff), and recorded in `ingestion_jobs` with status and error.
+  A document whose sha256 changes is re-ingested; an unchanged one is skipped.
+- **Corrupt sources**: unreadable PDF pages are recorded per page (`unreadable_pages`) rather than failing
+  the document. Downloads resume with HTTP Range and back off on errors.
+- **Degraded dependencies**: reranker down → fused order is returned; Ollama down → `/ready` reports it,
+  dense search fails with 503 while sparse-only search keeps working; Postgres/Redis/S3 down → `/ready` 503.
+- **Errors** are typed (`NotFoundError`→404, `ValidationError`→422, `DependencyError`→503) and logged as
+  structured JSON with the trace id.
+
+### 1.5 Scaling
+
+- API and workers are stateless; scale replicas independently. Ingestion parallelism = number of workers.
+- Corpus size is small (≈ 3k textbook pages, ≈ 10k chunks, a few thousand questions); one Postgres with
+  HNSW handles it with large headroom. Beyond ~5M chunks: partition `chunks` by subject or move vectors
+  to a dedicated store behind the same `ChunkSearchRepository` interface.
+- The expensive part is model inference. It sits behind the gateway, so local models can be swapped for
+  hosted ones per agent, and solve requests can be queued with backpressure when GPUs are saturated.
+- Caching: query embeddings (LRU), retrieval results per (query, filters), and solver results per
+  normalised question hash.
+
+---
+
+## 2. Low-level design
+
+### 2.1 Layers
+
+```
+app/
+  controllers/   FastAPI routers. Parse/validate HTTP, call one service, map errors. No SQL, no business logic.
+  services/      Use cases: SearchService, IngestionService, CatalogService; adapters for S3, embeddings, reranker.
+  repositories/  Protocol interfaces (interfaces.py) + Postgres implementations (postgres/). Only place with SQL.
+  models/        Pydantic: domain models (domain.py) and the corpus manifest schema (manifest.py).
+  pipeline/      Pure, testable transforms: ingestion (pdf_extract, text, chunker), papers (parsers,
+                 answer keys), retrieval (RRF). No I/O.
+  workers/       RQ queue adapter and job entry points.
+  corpus/        Downloader and corpus fetcher (official sources → MinIO + manifest).
+  core/          Settings (pydantic-settings), logging, telemetry, errors, DI container (composition root).
+```
+
+Dependencies point inwards: controllers → services → repositories/pipeline → models. The container in
+`core/container.py` is the only place that constructs concrete classes; everything else receives its
+collaborators through the constructor.
+
+### 2.2 Key interfaces
+
+```python
+class Embedder(Protocol):
+    async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]: ...
+    async def embed_query(self, text: str) -> list[float]: ...
+
+class ChunkSearchRepository(Protocol):
+    async def dense(self, embedding: list[float], filters: SearchFilters, limit: int) -> list[int]: ...
+    async def sparse(self, query: str, filters: SearchFilters, limit: int) -> list[int]: ...
+    async def hydrate(self, chunk_ids: Sequence[int]) -> dict[int, ScoredChunk]: ...
+
+class Reranker(Protocol):            # NoopReranker | TeiReranker (cross-encoder via TEI /rerank)
+    async def scores(self, query: str, passages: Sequence[str]) -> list[float]: ...
+
+class ObjectStore(Protocol):         # MinioStore
+    def put_file(self, key: str, path: Path, sha256: str, content_type: str) -> None: ...
+    def get_bytes(self, key: str) -> bytes: ...
+
+# Milestone 2+
+class Agent(Protocol):               # reader, researcher, solver[subject], verifier, explainer
+    async def run(self, state: SolveState, budget: Budget) -> SolveState: ...
+class Tool(Protocol):                # also exported through MCP
+    name: str; schema: dict; embedding: list[float]
+    async def __call__(self, **kwargs) -> ToolResult: ...
+```
+
+### 2.3 Data model (Postgres)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `documents` | `doc_id` (unique), `kind`, `exam`, `year`, `session`, `shift`, `paper`, `exam_date`, `subject`, `class_level`, `book_title`, `part`, `chapter_number`, `chapter_title`, `source_url`, `s3_key`, `sha256`, `status`, `ingested_sha256` | Mirrors the manifest; `status` ∈ registered/queued/processing/ingested/failed. |
+| `pages` | (`document_id`, `page_number`), `page_label`, `text`, `image_s3_key` | `page_number` = PDF index, `page_label` = printed page number. Used for citation checks and page-image retrieval. |
+| `chunks` | `id`, `document_id`, `ordinal`, `kind` (text/worked_example/exercise/summary), `section_path[]`, `heading`, `page_start/end`, `page_label_start/end`, `content`, `embedding vector(768)`, `tsv` (generated) | HNSW (`vector_cosine_ops`) + GIN on `tsv`; heading weighted A, body B. |
+| `questions` | `document_id`, `exam`, `year`, `paper`/`session`/`shift`, `number`, `external_id` (NTA id), `subject`, `section`, `qtype`, `marks_correct`, `marks_wrong`, `partial_marking`, `text`, `options` jsonb, `answer` jsonb, `answer_source`, `page_numbers[]`, `image_s3_keys[]`, `needs_vision` | Unique (`document_id`, `subject`, `number`). |
+| `ingestion_jobs` | `document_id`, `status`, `stats` jsonb, `error`, timestamps | One row per enqueue. |
+| `solve_runs` (M2) | request, trace id, per-agent steps, tokens, cost, verified, final answer | Feeds evals and debugging. |
+| `eval_runs` (M3) | config (ablation), per-question result, marks | Score out of max under the real scheme. |
+
+### 2.4 Corpus metadata and object layout
+
+Manifest entry (`corpus/manifest.json`, schema in `app/models/manifest.py`): `doc_id, kind, exam, year,
+session, shift, paper, exam_date, language, subject, class_level, book_title, book_code, part,
+chapter_number, chapter_title, source_url, source_member, s3_key, sha256, size_bytes, page_count,
+content_type, license, retrieved_at`.
+
+```
+ncert/class-11/physics/part-1/ch-03.pdf        ncert/class-11/maths/ch-05.pdf (single-part book)
+ncert/class-12/chemistry/part-2/answers.pdf    jee-advanced/2023/paper-1/questions.pdf
+jee-main/2025/session-2/2025-04-03-shift-1/questions.pdf
+jee-main/2025/session-2/final-answer-key.pdf   jeebench/data.zip
+pages/<doc_id>/p-0001.jpg                      (rendered page images)
+```
+
+### 2.5 API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health`, `/ready` | Liveness; readiness checks Postgres, Redis, S3 (and reports Ollama). |
+| GET/POST | `/search` | `q`, filters (`subject`, `class_level`, `chapter`, `kind`), `top_k`, `mode` (hybrid/dense/sparse), `rerank`. Returns chunks with `citation`, `dense_rank`, `sparse_rank`, `rrf_score`. |
+| GET | `/documents`, `/documents/{doc_id}` | Filter by exam/subject/class/year/kind/status; latest job. |
+| GET | `/questions`, `/questions/{id}`, `/questions/stats` | Filter by exam/year/paper/session/subject/qtype/has_answer. |
+| POST | `/ingestion/register` | Load the manifest into `documents`. |
+| POST | `/ingestion/documents/{doc_id}`, `/ingestion/pending` | Enqueue jobs (202). |
+| POST | `/solve` (M2) | Image or text in, streamed agent steps + verified answer + citations out. |
+
+### 2.6 Retrieval
+
+Dense: `embedding <=> q` on HNSW (`ef_search=100`, iterative scan so metadata filters don't starve the
+result). Sparse: `plainto_tsquery` with terms OR-ed and ranked by `ts_rank_cd`, because AND-ing every word
+of a question kills recall. Fusion: RRF with k = 60 over the top 50 of each. Optional cross-encoder
+reranker over the top 20. nomic-embed-text uses its `search_document:` / `search_query:` prefixes.
+
+Text conversion vs. page-image retrieval: pages are stored as text and as JPEG. The M3 comparison embeds
+page images (or VLM captions of them) and measures chapter recall@k against the text index.
+
+### 2.7 Orchestrator and subagents (milestone 2)
+
+```
+START → reader → route(subject, qtype) → researcher → solver[subject] → verifier
+verifier --pass--> explainer → cite_check → END
+verifier --fail & retries<2 & budget ok--> solver (with failure reason)
+verifier --fail & exhausted--> explainer(verified=false) → END
+```
+
+- **reader**: qwen3-vl:4b. Output schema is strict JSON validated by Pydantic; on invalid JSON one repair
+  retry, then fail with "couldn't read".
+- **researcher**: `/search` with the reader's subject/chapter as soft filters (fallback unfiltered), plus
+  past-paper lookup for similar questions. Returns concepts, formulas and worked examples with citations.
+- **solver[maths]**: SymPy tools; compares a math-specialist model (e.g. Qwen2.5-Math) against the general
+  model. **solver[physics]**: SymPy + pint + CODATA constants. **solver[chemistry]**: RDKit (structures,
+  formulas), periodic table and thermo data. Each has its own prompt, few-shots, tools and model.
+- **verifier**: re-solves by a different method (numeric substitution, limiting cases, dimensional
+  analysis, back-substitution into options), checks units and the answer format required by `qtype`.
+- **explainer**: writes the explanation; every citation is resolved to a `pages` row and the quoted span is
+  fuzzy-matched against that page's text. Unverifiable citations are dropped.
+- **Tool selection by embedding**: tool descriptions are embedded once; each request is embedded and only
+  the top-k tool schemas are sent to the model. Measured: tool recall@k against a labelled set and prompt
+  tokens saved vs. sending all schemas.
+
+### 2.8 Evals (milestone 3)
+
+- Whole papers under the real marking scheme, including negative and partial marks (JEE Advanced
+  multi-correct partial credit is implemented from the section instructions stored per question):
+  score / max, by subject and by question type.
+- Ablations: no RAG / RAG / RAG + tools / single agent vs. orchestrator / generalist vs. specialist solvers.
+- Retrieval: chapter recall@k on questions with a known chapter. Citation validity rate.
+- Text conversion vs. page-image retrieval.
+
+---
+
+## 3. Milestones
+
+| # | Scope | Exit criteria |
+|---|---|---|
+| 1 | Design, corpus fetcher + manifest, MinIO, ingestion worker, NCERT chunks + embeddings, JEE Advanced and JEE Main question records, hybrid `/search`, catalog endpoints, tests, CI | Full NCERT set indexed; ≥ 2 JEE Advanced years parsed; CI green |
+| 2 | Reader (VLM) + orchestrator + subject solvers with tools + verifier + explainer with citation checks; `/solve`; OTel traces with tokens | Solves a paper end-to-end locally within budgets |
+| 3 | Eval harness with real marking; ablations; retrieval recall; citation validity; text vs page-image retrieval; VLM transcription of equation-dense pages | Published score table in README |
+| 4 | MCP server with embedding-based tool selection (recall@k, tokens saved); solver exposed as a tool | MCP client demo + measurements |
+| 5 | React + KaTeX UI: upload, streamed steps, citations that open the page image | Demo deployable with compose |
