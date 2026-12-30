@@ -52,6 +52,24 @@ Milestone 1 of 5: design, corpus, ingestion and hybrid search. Solving, verifica
 See [docs/DESIGN.md](docs/DESIGN.md#3-milestones).
 
 <!-- STATUS:START -->
+**Indexed so far** (2026-12-30, Mac M3 Pro, CPU parsing, Ollama `nomic-embed-text` on the host):
+
+| | |
+|---|---|
+| NCERT | Class 11 Physics Part I + II and Chemistry Part I: 20 chapters, 496 pages, 871 chunks (text, worked examples, summaries, exercises), each with chapter, section and printed page number. The other 8 books are in the manifest's source list but ncert.nic.in stopped responding mid-fetch; `jee-lens fetch --only ncert` resumes them. |
+| JEE (Advanced) | 40 papers stored (2007 to 2026). 790 per-question records from 2017, 2018 (physics and chemistry only), 2021 to 2026, with section, type, marking scheme (incl. partial marks) and options. 235 carry a JEEBench gold answer (2017 to 2023). Scanned papers (2013, 2015, 2016, 2019), 2007 to 2014 and 2020 need the VLM reader; 2022 has 5 image-only pages. Page images are rendered at ingestion when page rendering is on. |
+| JEE (Main) | 20 B.E./B.Tech papers from NTA. 1,422 question records with NTA question and option ids; 1,375 joined to NTA final answer keys. One NTA PDF (28 Jan 2025 shift 1) has a broken xref table and yields 2 questions. |
+
+**Retrieval check**: 90 NCERT exercise questions (5 per chapter, 18 chapters) used as queries; a hit is a
+non-exercise chunk from the question's own chapter. Subject filter on, no reranker.
+
+| mode | recall@1 | recall@5 | recall@10 | MRR | p50 / p95 latency |
+|---|---|---|---|---|---|
+| sparse (Postgres FTS) | 0.511 | 0.800 | 0.889 | 0.636 | 27 / 70 ms |
+| dense (pgvector HNSW) | 0.722 | 0.944 | 0.967 | 0.816 | 57 / 107 ms |
+| hybrid (RRF, k=60) | **0.789** | **0.956** | **0.989** | **0.850** | 81 / 158 ms |
+
+Reproduce with `jee-lens eval-retrieval --per-chapter 5`.
 <!-- STATUS:END -->
 
 ## Copyright

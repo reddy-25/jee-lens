@@ -86,6 +86,11 @@ services:
     build: .
     command: ["python", "-m", "app.workers.main"]
     environment: *app-env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, redis; redis.Redis.from_url(os.environ['JEE_REDIS_URL']).ping()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     extra_hosts: ["host.docker.internal:host-gateway"]
     depends_on:
       migrate: { condition: service_completed_successfully }
