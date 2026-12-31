@@ -13,7 +13,7 @@ from app.core.config import get_settings
 from app.core.container import Container
 from app.core.logging import configure_logging
 from app.corpus import fetch as corpus_fetch
-from app.models.domain import SearchFilters
+from app.models.domain import QuestionType, SearchFilters
 from app.services.ingestion_service import INDEXED_KINDS, PAPER_KINDS
 
 log = logging.getLogger("jee_lens.cli")
@@ -77,6 +77,37 @@ async def _eval_retrieval(c: Container, args: argparse.Namespace) -> None:
     print(json.dumps(await retrieval.run(c.search, queries), indent=1))
 
 
+async def _solve(c: Container, args: argparse.Namespace) -> None:
+    import base64
+    from pathlib import Path
+
+    from app.models.solve import SolveConfig, SolveRequest
+
+    images = [base64.b64encode(Path(p).read_bytes()).decode() for p in args.image or []]  # noqa: ASYNC240
+    req = SolveRequest(
+        text=args.text,
+        images_b64=images,
+        subject=args.subject,
+        qtype=args.qtype,
+        config=SolveConfig(
+            use_rag=not args.no_rag,
+            use_tools=not args.no_tools,
+            specialists=not args.generalist,
+            verify=not args.no_verify,
+            explain=not args.no_explain,
+            think=not args.no_think,
+        ),
+    )
+    async for event in c.solver.stream(req):
+        if "result" in event:
+            r = event["result"]
+            print(json.dumps(r.model_dump(mode="json", exclude={"evidence"}), indent=1)[:6000])
+            print(f"answer={r.answer} verified={r.verified} stop={r.stop_reason} seconds={r.seconds}")
+        else:
+            for s in event["update"].get("steps", []):
+                print(f"[{s.agent}] {s.seconds}s {s.prompt_tokens}+{s.completion_tokens} tok | {s.summary}")
+
+
 async def _run(args: argparse.Namespace) -> None:
     c = Container.build(get_settings())
     await c.start()
@@ -89,6 +120,8 @@ async def _run(args: argparse.Namespace) -> None:
             await _search(c, args)
         elif args.cmd == "eval-retrieval":
             await _eval_retrieval(c, args)
+        elif args.cmd == "solve":
+            await _solve(c, args)
     finally:
         await c.close()
 
@@ -115,6 +148,13 @@ def main(argv: list[str] | None = None) -> int:
     se.add_argument("--mode", default="hybrid", choices=["hybrid", "dense", "sparse"])
     ev = sub.add_parser("eval-retrieval", help="exercise-to-chapter recall for sparse/dense/hybrid")
     ev.add_argument("--per-chapter", type=int, default=5)
+    so = sub.add_parser("solve", help="solve one question from text and/or images")
+    so.add_argument("--text")
+    so.add_argument("--image", action="append", help="question image path (repeatable)")
+    so.add_argument("--subject", choices=["maths", "physics", "chemistry"])
+    so.add_argument("--qtype", choices=[q.value for q in QuestionType])
+    for flag in ("no-rag", "no-tools", "generalist", "no-verify", "no-explain", "no-think"):
+        so.add_argument(f"--{flag}", action="store_true")
     args = parser.parse_args(argv)
     settings = get_settings()
     configure_logging(settings.log_level, json_logs=False)

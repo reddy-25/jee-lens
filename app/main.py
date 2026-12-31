@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.controllers import catalog, health, ingestion, search
+from app.controllers import catalog, health, ingestion, search, solve
 from app.core.config import Settings, get_settings
 from app.core.container import Container
 from app.core.errors import DependencyError, JeeLensError, NotFoundError, ValidationError
@@ -47,7 +47,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             log.error("request failed", extra={"error": str(exc), "type": type(exc).__name__})
         return JSONResponse({"error": type(exc).__name__, "detail": str(exc)}, status_code=status)
 
-    for router in (health.router, search.router, catalog.router, ingestion.router):
+    for router in (health.router, search.router, catalog.router, ingestion.router, solve.router):
         app.include_router(router)
     instrument_app(app)
     return app

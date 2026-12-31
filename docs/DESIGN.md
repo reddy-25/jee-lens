@@ -4,7 +4,8 @@ A student photographs a JEE question. JEE Lens reads it, retrieves the NCERT mat
 solves it with subject-specialist solvers and tools, verifies the answer independently, and explains it
 with citations (NCERT book, chapter, page) that are checked against the real page.
 
-Status: milestone 1 (corpus, ingestion, hybrid search) is built. Everything else here is the target design.
+Status: milestones 1 (corpus, ingestion, hybrid search) and 2 (solve path) are built; see docs/PROGRESS.md for
+the dated log and the numbers. Later sections marked (M3+) are the target design until their milestone lands.
 
 ---
 
@@ -152,8 +153,8 @@ class Tool(Protocol):                # also exported through MCP
 | `chunks` | `id`, `document_id`, `ordinal`, `kind` (text/worked_example/exercise/summary), `section_path[]`, `heading`, `page_start/end`, `page_label_start/end`, `content`, `embedding vector(768)`, `tsv` (generated) | HNSW (`vector_cosine_ops`) + GIN on `tsv`; heading weighted A, body B. |
 | `questions` | `document_id`, `exam`, `year`, `paper`/`session`/`shift`, `number`, `external_id` (NTA id), `subject`, `section`, `qtype`, `marks_correct`, `marks_wrong`, `partial_marking`, `text`, `options` jsonb, `answer` jsonb, `answer_source`, `page_numbers[]`, `image_s3_keys[]`, `needs_vision` | Unique (`document_id`, `subject`, `number`). |
 | `ingestion_jobs` | `document_id`, `status`, `stats` jsonb, `error`, timestamps | One row per enqueue. |
-| `solve_runs` (M2) | request, trace id, per-agent steps, tokens, cost, verified, final answer | Feeds evals and debugging. |
-| `eval_runs` (M3) | config (ablation), per-question result, marks | Score out of max under the real scheme. |
+| `solve_runs` | config, input kind, problem, answer, verified, stop reason, attempts, verdicts, evidence, explanation, per-agent steps, prompt/completion tokens, seconds, trace id | One row per solve (migration 0002). |
+| `eval_runs`, `eval_results` | run name + config; per item: predicted, gold, verified, marks, max marks, seconds, tokens, detail | Resumable: items already scored for a run name are skipped. |
 
 ### 2.4 Corpus metadata and object layout
 
@@ -180,7 +181,11 @@ pages/<doc_id>/p-0001.jpg                      (rendered page images)
 | GET | `/questions`, `/questions/{id}`, `/questions/stats` | Filter by exam/year/paper/session/subject/qtype/has_answer. |
 | POST | `/ingestion/register` | Load the manifest into `documents`. |
 | POST | `/ingestion/documents/{doc_id}`, `/ingestion/pending` | Enqueue jobs (202). |
-| POST | `/solve` (M2) | Image or text in, streamed agent steps + verified answer + citations out. |
+| POST | `/solve` | JSON: `text` and/or `images_b64`, optional `subject`, `qtype`, `options`, `config` (ablation switches). Returns answer, verified flag, attempts, verdicts, evidence, checked citations, per-agent steps and tokens. |
+| POST | `/solve/upload` | Multipart photo (+ optional text). |
+| POST | `/solve/stream` | Same body as `/solve`; server-sent events: one `step` per finished agent, then `result`. |
+| GET | `/solve/runs/{id}` | A stored solve run. |
+| GET | `/pages/{doc_id}/{page}/image` | Rendered page image (citations open it). |
 
 ### 2.6 Retrieval
 
@@ -215,6 +220,26 @@ verifier --fail & exhausted--> explainer(verified=false) → END
 - **Tool selection by embedding**: tool descriptions are embedded once; each request is embedded and only
   the top-k tool schemas are sent to the model. Measured: tool recall@k against a labelled set and prompt
   tokens saved vs. sending all schemas.
+
+As built (M2):
+
+| Agent | Model (default) | Notes |
+|---|---|---|
+| reader | qwen3-vl:4b | Prefilled with an empty think block + `{"text": "` so it transcribes without its ~3k-token reasoning (90 s → 15 s per crop) and stays on the JSON shape; one repair retry. Also returns subject and type. Text with hints skips the model; text without hints is classified by qwen3:4b. |
+| researcher | none (hybrid search) | Subject filter, falls back to unfiltered; exercises excluded; top 4 chunks, 1,200 chars each. |
+| solver[maths / physics / chemistry / generalist] | qwen3:4b (per-subject override settings) | Own prompt and tool set; up to 4 tool rounds; 6,144-token cap; if the cap hits before a `FINAL:` line, one short follow-up asks for the final line only. |
+| verifier | qwen3:4b | Sees the problem and the candidate's final answer only. Pass = its own parsed answer matches. |
+| explainer | gemma3:4b (JSON mode) | Citations `[n]` + a verbatim quote each; `cite_check` fuzzy-matches the quote against `pages.text` of the cited page range (rapidfuzz partial ratio ≥ 85); failures are dropped. |
+
+Final answer when the loop ends unverified: the answer reached most often across attempts and independent
+re-solves (ties → latest attempt), `verified=false`, with `stop_reason` ∈ verified / resolves_exhausted /
+token_budget / timeout / unreadable.
+
+Tools (`app/tools/`, shared with the MCP server): `sympy` (separate process, 10 s kill timeout, name
+blocklist, SymPy-only namespace), `unit_convert`, `dimensions`, `physical_constant` (pint, CODATA 2018),
+`element_info`, `molecule_info` (RDKit), `search_textbook`, `past_paper_lookup` (no answers, to avoid leaking
+gold answers into evals). Question images for evals and the UI are cropped from the paper PDF by question label
+(`app/pipeline/papers/crop.py`).
 
 ### 2.8 Evals (milestone 3)
 

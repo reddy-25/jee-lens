@@ -76,7 +76,7 @@ def test_jee_main_paper_and_key_join():
         (1, "maths", QuestionType.SINGLE),
         (2, "physics", QuestionType.NUMERICAL),
     ]
-    assert records[0].marks_wrong == -1.0 and records[1].marks_wrong == 0.0
+    assert records[0].marks_wrong == -1.0 and records[1].marks_wrong == -1.0  # as printed per question
     key = parse_answer_key(NTA_KEY)
     assert key == {"1111111101": "1111115103", "1111111102": "42", "1111111199": "dropped"}
     assert attach_answers(records, key, "nta_final_key") == 2

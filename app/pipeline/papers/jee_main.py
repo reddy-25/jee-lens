@@ -97,7 +97,8 @@ def parse_jee_main(pages: list[tuple[int, str]]) -> list[QuestionRecord]:
                 section=f"Section {q.section}",
                 qtype=QuestionType.SINGLE if mcq else QuestionType.NUMERICAL,
                 marks_correct=q.marks_correct,
-                marks_wrong=-q.marks_wrong if mcq else 0.0,
+                # The paper states the scheme per question; since 2025 numericals also lose a mark.
+                marks_wrong=-q.marks_wrong,
                 external_id=q.qid,
                 options=[{"label": "ABCD"[i], "option_id": oid} for i, oid in enumerate(q.option_ids[:4])],
                 page_numbers=q.pages,

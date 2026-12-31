@@ -10,6 +10,9 @@ x-app-env: &app-env
   JEE_RERANKER_URL: ${JEE_RERANKER_URL:-}
   JEE_OTEL_ENDPOINT: ${JEE_OTEL_ENDPOINT:-}
   JEE_LOG_LEVEL: ${JEE_LOG_LEVEL:-INFO}
+  JEE_LLM_BACKEND: ${JEE_LLM_BACKEND:-ollama}
+  JEE_LLM_URL: ${JEE_LLM_URL_DOCKER:-}
+  JEE_LLM_API_KEY: ${JEE_LLM_API_KEY:-}
 
 services:
   postgres:
@@ -80,7 +83,7 @@ services:
       minio: { condition: service_healthy }
     deploy:
       resources:
-        limits: { memory: 384m }
+        limits: { memory: 1g }  # RDKit + SymPy worker processes for the solver tools
 
   worker:
     build: .
@@ -99,6 +102,18 @@ services:
     deploy:
       resources:
         limits: { memory: 768m }
+
+  # Optional trace viewer: `docker compose --profile obs up -d jaeger` and set
+  # JEE_OTEL_ENDPOINT=http://jaeger:4318 (containers) or http://localhost:8418 (host CLI).
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: ["obs"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["127.0.0.1:8486:16686", "127.0.0.1:8418:4318"]
+    deploy:
+      resources:
+        limits: { memory: 256m }
 
 volumes:
   pgdata:

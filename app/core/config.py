@@ -54,6 +54,34 @@ class Settings(BaseSettings):
     otel_endpoint: str = ""
     service_name: str = "jee-lens"
 
+    # Model gateway. "ollama" talks to Ollama's /api/chat; "openai" talks to any OpenAI-compatible
+    # endpoint (a LiteLLM proxy in front of cloud models). Per-agent model choice is configuration.
+    llm_backend: str = "ollama"
+    llm_url: str = ""
+    llm_api_key: SecretStr = SecretStr("")
+    llm_timeout_s: float = 600.0
+    llm_num_ctx: int = 16384
+    reader_model: str = "qwen3-vl:4b"
+    classifier_model: str = "qwen3:4b"
+    solver_model: str = "qwen3:4b"
+    maths_model: str = ""
+    physics_model: str = ""
+    chemistry_model: str = ""
+    verifier_model: str = "qwen3:4b"
+    explainer_model: str = "gemma3:4b"
+
+    # Per-solve budgets (design §1.4): exceeding any returns the best candidate with verified=false.
+    solve_max_resolves: int = 2
+    solve_token_budget: int = 40000
+    solve_timeout_s: float = 900.0
+    solver_max_tokens: int = 6144
+    verifier_max_tokens: int = 4096
+    tool_rounds: int = 4
+    tool_top_k: int = 4
+    sympy_timeout_s: float = 10.0
+    citation_min_score: float = 85.0
+    question_image_dpi: int = 150
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

@@ -38,30 +38,43 @@ curl 'localhost:8401/search?q=range+of+a+projectile&subject=physics'
 
 `jee-lens ingest --sync` runs ingestion in-process instead of through the queue.
 
+Solving needs `qwen3:4b`, `qwen3-vl:4b` and `gemma3:4b` in Ollama:
+
+```bash
+.venv/bin/jee-lens solve --text "A ball is thrown at 20 m/s at 30° (g = 10 m/s²). Range in m? (A) 20 (B) 20√3 (C) 40 (D) 40√3"
+.venv/bin/jee-lens solve --image question.jpg              # photo → reader (VLM) → ... → explainer
+curl -s localhost:8401/solve -H 'content-type: application/json' -d '{"text": "...", "subject": "physics"}'
+curl -s localhost:8401/solve/upload -F image=@question.jpg
+```
+
 | Endpoint | |
 |---|---|
 | `GET/POST /search` | Hybrid search with `subject`, `class_level`, `chapter`, `kind` filters; `mode=hybrid\|dense\|sparse` |
 | `GET /documents`, `/documents/{doc_id}` | Corpus catalog by exam, subject, class, year, kind, status |
 | `GET /questions`, `/questions/{id}`, `/questions/stats` | Past-paper questions by exam, year, paper, session, subject, type |
 | `POST /ingestion/register`, `/ingestion/pending`, `/ingestion/documents/{doc_id}` | Load manifest, enqueue jobs |
+| `POST /solve`, `/solve/upload`, `/solve/stream` | Solve from text or a photo; `stream` sends one server-sent event per agent step |
+| `GET /solve/runs/{id}`, `/pages/{doc_id}/{page}/image` | Stored solve run (steps, tokens, citations); cited page image |
 | `GET /health`, `/ready` | Liveness and dependency readiness |
 
 ## Status
 
-Milestone 1 of 5: design, corpus, ingestion and hybrid search. Solving, verification and evals are next.
-See [docs/DESIGN.md](docs/DESIGN.md#3-milestones).
+Milestones 1-2 of 5 done: corpus, ingestion, hybrid search, and the solve path (reader, researcher,
+subject solvers with SymPy / pint / RDKit tools, verifier loop, explainer with checked citations).
+Evals, the MCP server and the UI are next. Dated log with numbers and decisions: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 <!-- STATUS:START -->
-**Indexed so far** (2026-12-30, Mac M3 Pro, CPU parsing, Ollama `nomic-embed-text` on the host):
+**Indexed** (2026-12-31, Mac M3 Pro, CPU parsing, Ollama `nomic-embed-text` on the host):
 
 | | |
 |---|---|
-| NCERT | Class 11 Physics Part I + II and Chemistry Part I: 20 chapters, 496 pages, 871 chunks (text, worked examples, summaries, exercises), each with chapter, section and printed page number. The other 8 books are in the manifest's source list but ncert.nic.in stopped responding mid-fetch; `jee-lens fetch --only ncert` resumes them. |
-| JEE (Advanced) | 40 papers stored (2007 to 2026). 790 per-question records from 2017, 2018 (physics and chemistry only), 2021 to 2026, with section, type, marking scheme (incl. partial marks) and options. 235 carry a JEEBench gold answer (2017 to 2023). Scanned papers (2013, 2015, 2016, 2019), 2007 to 2014 and 2020 need the VLM reader; 2022 has 5 image-only pages. Page images are rendered at ingestion when page rendering is on. |
+| NCERT | All 11 books (Physics, Chemistry, Maths, class 11 and 12): 74 chapters, 1,923 pages, 3,256 chunks (text, worked examples, summaries, exercises), each with chapter, section and printed page number. |
+| JEE (Advanced) | 40 papers stored (2007 to 2026). 790 per-question records from 2017, 2018 (physics and chemistry only), 2021 to 2026, with section, type, marking scheme (incl. partial marks) and options. 235 carry a JEEBench gold answer (2017 to 2023). 2024 to 2026 have no public answer key, so they are not scored. Scanned papers (2013, 2015, 2016, 2019), 2007 to 2014 and 2020 need the VLM reader; 2022 has 5 image-only pages. Page images are rendered at ingestion when page rendering is on. |
 | JEE (Main) | 20 B.E./B.Tech papers from NTA. 1,422 question records with NTA question and option ids; 1,375 joined to NTA final answer keys. One NTA PDF (28 Jan 2025 shift 1) has a broken xref table and yields 2 questions. |
 
-**Retrieval check**: 90 NCERT exercise questions (5 per chapter, 18 chapters) used as queries; a hit is a
-non-exercise chunk from the question's own chapter. Subject filter on, no reranker.
+**Retrieval check** (2026-12-30, on the first 20 chapters; re-run on the full set in milestone 3): 90 NCERT
+exercise questions (5 per chapter, 18 chapters) used as queries; a hit is a non-exercise chunk from the
+question's own chapter. Subject filter on, no reranker.
 
 | mode | recall@1 | recall@5 | recall@10 | MRR | p50 / p95 latency |
 |---|---|---|---|---|---|

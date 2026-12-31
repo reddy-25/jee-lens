@@ -62,6 +62,24 @@ class PgContentRepository:
                 )
         return len(chunks)
 
+    async def page_texts(self, doc_id: str, first: int, last: int) -> dict[int, str]:
+        sql = """
+            SELECT p.page_number, p.text FROM pages p JOIN documents d ON d.id = p.document_id
+            WHERE d.doc_id = %s AND p.page_number BETWEEN %s AND %s ORDER BY p.page_number
+        """
+        async with self._pool.connection() as conn:
+            rows = await (await conn.execute(sql, (doc_id, first, last))).fetchall()
+        return {int(r["page_number"]): r["text"] for r in rows}
+
+    async def page_image_key(self, doc_id: str, page_number: int) -> str | None:
+        sql = """
+            SELECT p.image_s3_key FROM pages p JOIN documents d ON d.id = p.document_id
+            WHERE d.doc_id = %s AND p.page_number = %s
+        """
+        async with self._pool.connection() as conn:
+            row = await (await conn.execute(sql, (doc_id, page_number))).fetchone()
+        return row["image_s3_key"] if row else None
+
     async def count_chunks(self) -> int:
         async with self._pool.connection() as conn:
             row = await (await conn.execute("SELECT count(*) AS n FROM chunks")).fetchone()

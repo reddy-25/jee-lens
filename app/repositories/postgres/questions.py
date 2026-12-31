@@ -107,6 +107,32 @@ class PgQuestionRepository:
             ).fetchone()
         return _to_question(row) if row else None
 
+    async def search_text(
+        self, query: str, limit: int = 5, subject: str | None = None
+    ) -> builtins.list[Question]:
+        """Full-text search over parsed question text (OR of terms, ranked by ts_rank_cd)."""
+        sql = """
+            WITH q AS (
+                SELECT NULLIF(replace(plainto_tsquery('english', %(q)s)::text, '&', '|'), '')::tsquery AS tq
+            )
+            SELECT questions.* FROM questions, q
+            WHERE q.tq IS NOT NULL AND length(text) > 40
+              AND to_tsvector('english', text) @@ q.tq
+              AND (%(subject)s::text IS NULL OR subject = %(subject)s)
+            ORDER BY ts_rank_cd(to_tsvector('english', text), q.tq, 32) DESC LIMIT %(limit)s
+        """
+        async with self._pool.connection() as conn:
+            rows = await (
+                await conn.execute(sql, {"q": query, "limit": limit, "subject": subject})
+            ).fetchall()
+        return [_to_question(r) for r in rows]
+
+    async def merge_metadata(self, question_id: UUID, patch: dict[str, Any]) -> None:
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                "UPDATE questions SET metadata = metadata || %s WHERE id = %s", (Jsonb(patch), question_id)
+            )
+
     async def stats(self) -> builtins.list[dict[str, Any]]:
         sql = """
             SELECT exam, year, count(*) AS questions, count(answer) AS with_answer,
