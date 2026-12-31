@@ -7,6 +7,7 @@ swapping a local model for a hosted one per agent is a settings change.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import time
@@ -156,12 +157,26 @@ class OllamaChat:
 class OpenAIChat:
     """OpenAI-compatible chat completions (LiteLLM proxy or a cloud provider).
 
-    Implemented for completeness; the published numbers were all produced with OllamaChat.
+    Free tiers rate-limit per minute and shed load, so HTTP 429 and 503 are retried after the server's
+    `retry-after` (exponential backoff when it sends none).
     """
 
-    def __init__(self, client: httpx.AsyncClient, api_key: str) -> None:
+    def __init__(self, client: httpx.AsyncClient, api_key: str, max_retries: int = 8) -> None:
         self._client = client
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._max_retries = max_retries
+
+    async def _post(self, body: dict[str, Any]) -> httpx.Response:
+        for attempt in range(self._max_retries + 1):
+            r = await self._client.post("/chat/completions", json=body, headers=self._headers)
+            if r.status_code not in (429, 503) or attempt == self._max_retries:
+                return r
+            try:
+                wait = float(r.headers.get("retry-after", ""))
+            except ValueError:
+                wait = 2.0 * 2**attempt
+            await asyncio.sleep(min(max(wait, 1.0), 60.0))
+        return r
 
     @staticmethod
     def _message(m: Message) -> dict[str, Any]:
@@ -215,7 +230,7 @@ class OpenAIChat:
         started = time.perf_counter()
         with _tracer.start_as_current_span("llm.chat") as span:
             try:
-                r = await self._client.post("/chat/completions", json=body, headers=self._headers)
+                r = await self._post(body)
                 r.raise_for_status()
             except httpx.HTTPError as exc:
                 raise DependencyError(f"chat completion ({model}) failed: {exc!r}") from exc
@@ -226,7 +241,7 @@ class OpenAIChat:
             result = ChatResult(
                 model=model,
                 content=msg.get("content") or "",
-                thinking=msg.get("reasoning_content") or "",
+                thinking=msg.get("reasoning_content") or msg.get("reasoning") or "",
                 tool_calls=[
                     ToolCall(c["function"]["name"], _as_dict(c["function"].get("arguments")))
                     for c in msg.get("tool_calls") or []
