@@ -21,7 +21,7 @@ reader ─► researcher ─► solver (maths | physics | chemistry, with tools)
 - **Researcher**: dense search over 3,256 NCERT chunks (pgvector, nomic-embed-text), subject-filtered,
   exercises excluded, top 4.
 - **Solvers** (qwen3:4b Thinking-2507): one prompt and toolset per subject. Maths uses SymPy in a killable
-  subprocess; physics uses pint unit conversion, dimensional analysis and CODATA 2018 constants; chemistry
+  subprocess; physics uses pint unit conversion, dimensional analysis and CODATA 2022 constants; chemistry
   uses an element table and RDKit. All three can search the textbook. The answer must end in a
   `FINAL:` line in the format the question type needs.
 - **Verifier** (qwen3:4b): sees the question and the solver's final answer, not its working, and must

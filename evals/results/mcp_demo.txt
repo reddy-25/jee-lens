@@ -1,0 +1,15 @@
+request: What is the de Broglie wavelength of an electron accelerated through 150 V? Use the physical constants and give the answer in nanometres.
+server offers 10 tools: sympy, unit_convert, dimensions, physical_constant, element_info, molecule_info, search_textbook, past_paper_lookup, solve_question, select_tools
+select_tools(k=3) -> ['physical_constant', 'dimensions', 'unit_convert']
+tool physical_constant({"name": "planck_constant"}) -> {"name": "planck_constant", "value": 6.62607015e-34, "unit": "kg⋅m²/s", "source": "CODATA 2018"}
+tool physical_constant({"name": "electron_mass"}) -> {"name": "electron_mass", "value": 9.1093837139e-31, "unit": "kg", "source": "CODATA 2018"}
+tool physical_constant({"name": "elementary_charge"}) -> {"name": "elementary_charge", "value": 1.602176634e-19, "unit": "A⋅s", "source": "CODATA 2018"}
+model: The de Broglie wavelength of an electron accelerated through 150 V is calculated using the formula $ \lambda = \frac{h}{\sqrt{2meV}} $, where:
+- $ h = 6.62607015 \times 10^{-34} \, \text{J·s} $ (Planck's constant),
+- $ m = 9.1093837139 \times 10^{-31} \, \text{kg} $ (electron mass),
+- $ e = 1.602176634 \times 10^{-19} \, \text{C} $ (elementary charge),
+- $ V = 150 \, \text{V} $.
+
+After substitution and unit conversion, the result is $ \lambda \approx 0.100 \, \text{nm} $.
+
+**Answer:** $ 0.100 \, \text{nm} $

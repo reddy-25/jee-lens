@@ -30,7 +30,7 @@ Built:
   question instead of a page.
 - Solvers: maths / physics / chemistry specialists (own prompt, model setting and tool set) and a generalist.
   Tools in `app/tools/`: `sympy` (run in a separate, killable process with a name blocklist), `unit_convert`,
-  `dimensions` (pint), `physical_constant` (CODATA 2018 via pint), `element_info`, `molecule_info` (RDKit:
+  `dimensions` (pint), `physical_constant` (CODATA 2022 via pint), `element_info`, `molecule_info` (RDKit:
   formula, unsaturation, chiral centres, stereoisomer count), `search_textbook`, `past_paper_lookup`
   (never returns answers).
 - Verifier: independent re-solve that sees only the candidate's final answer, not its working; passes only when
@@ -88,7 +88,7 @@ Decisions: `/search` stays hybrid (people type keywords) with sparse weight 0.5 
 on every metric); the researcher agent, whose queries are whole questions, uses **dense** search. Caveat: the
 weights were compared on these same 240 queries; there is no held-out set.
 
-## 2026-12-31: milestone 4 (MCP server), measurements in progress
+## 2026-12-31: milestone 4 (MCP server and tool selection): done
 
 - `jee-lens mcp` (stdio) and `jee-lens mcp --http` / compose service `mcp` on 127.0.0.1:8402 (`/mcp`).
   Tools: sympy, unit_convert, dimensions, physical_constant, element_info, molecule_info, search_textbook,
@@ -111,3 +111,8 @@ weights were compared on these same 240 queries; there is no held-out set.
 
   With 9 tools the absolute saving is small (~730 tokens at k=3); it grows linearly with the catalogue, which is
   the case for MCP clients that connect several servers. k=3 is the default trade-off.
+- MCP client demo (`jee-lens mcp-demo`, transcript in `evals/results/mcp_demo.txt`): the client starts the server
+  over stdio, calls `select_tools(k=3)` → physical_constant, dimensions, unit_convert, gives qwen3:4b only those
+  3 schemas, and executes its calls over MCP. For "de Broglie wavelength of an electron accelerated through
+  150 V, in nm" it fetched h, mₑ and e and answered 0.100 nm (exact: 0.1001 nm).
+- Fixed on the way: the constants tool said "CODATA 2018"; pint 0.26 ships CODATA 2022 values.

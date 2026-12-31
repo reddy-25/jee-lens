@@ -236,7 +236,7 @@ re-solves (ties → latest attempt), `verified=false`, with `stop_reason` ∈ ve
 token_budget / timeout / unreadable.
 
 Tools (`app/tools/`, shared with the MCP server): `sympy` (separate process, 10 s kill timeout, name
-blocklist, SymPy-only namespace), `unit_convert`, `dimensions`, `physical_constant` (pint, CODATA 2018),
+blocklist, SymPy-only namespace), `unit_convert`, `dimensions`, `physical_constant` (pint, CODATA 2022),
 `element_info`, `molecule_info` (RDKit), `search_textbook`, `past_paper_lookup` (no answers, to avoid leaking
 gold answers into evals). Question images for evals and the UI are cropped from the paper PDF by question label
 (`app/pipeline/papers/crop.py`).

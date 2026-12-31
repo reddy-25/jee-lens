@@ -9,7 +9,7 @@ import pint
 
 from app.tools.base import Tool, ToolError
 
-# Name -> pint expression. pint's constants are CODATA 2018 values.
+# Name -> pint expression. Values come from the installed pint release (pint 0.26: CODATA 2022).
 CONSTANTS: dict[str, str] = {
     "speed_of_light": "speed_of_light",
     "planck_constant": "planck_constant",
@@ -54,7 +54,12 @@ def _constant(name: str) -> Any:
 def constants_tool() -> Tool:
     async def run(name: str) -> dict[str, Any]:
         q = _constant(name)
-        return {"name": name, "value": float(q.magnitude), "unit": f"{q.units:~P}", "source": "CODATA 2018"}
+        return {
+            "name": name,
+            "value": float(q.magnitude),
+            "unit": f"{q.units:~P}",
+            "source": f"CODATA via pint {pint.__version__}",
+        }
 
     return Tool(
         name="physical_constant",
