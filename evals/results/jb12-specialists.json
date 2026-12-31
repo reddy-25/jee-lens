@@ -1,0 +1,364 @@
+{
+ "run": "jb12-specialists",
+ "summary": {
+  "overall": {
+   "items": 12,
+   "score": 29.0,
+   "score_skip_unverified": 15.0,
+   "max": 42.0,
+   "accuracy": 0.667
+  },
+  "by_subject": {
+   "chemistry": {
+    "items": 4,
+    "score": 8.0,
+    "score_skip_unverified": 4.0,
+    "max": 14.0,
+    "accuracy": 0.5
+   },
+   "maths": {
+    "items": 4,
+    "score": 10.0,
+    "score_skip_unverified": 7.0,
+    "max": 14.0,
+    "accuracy": 0.75
+   },
+   "physics": {
+    "items": 4,
+    "score": 11.0,
+    "score_skip_unverified": 4.0,
+    "max": 14.0,
+    "accuracy": 0.75
+   }
+  },
+  "by_qtype": {
+   "integer": {
+    "items": 3,
+    "score": 12.0,
+    "score_skip_unverified": 12.0,
+    "max": 12.0,
+    "accuracy": 1.0
+   },
+   "multi_correct": {
+    "items": 3,
+    "score": 8.0,
+    "score_skip_unverified": 0.0,
+    "max": 12.0,
+    "accuracy": 0.667
+   },
+   "numerical": {
+    "items": 3,
+    "score": 3.0,
+    "score_skip_unverified": 3.0,
+    "max": 9.0,
+    "accuracy": 0.333
+   },
+   "single_correct": {
+    "items": 3,
+    "score": 6.0,
+    "score_skip_unverified": 0.0,
+    "max": 9.0,
+    "accuracy": 0.667
+   }
+  },
+  "verified_share": 0.0,
+  "accuracy_when_verified": null,
+  "accuracy_when_unverified": 0.667,
+  "seconds_p50": 162.6,
+  "seconds_mean": 146.8,
+  "tokens_mean": 8847,
+  "inputs": {
+   "jeebench_text": 12
+  }
+ },
+ "items": [
+  {
+   "item_id": "jeebench-2016-p1-16",
+   "subject": "physics",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 141.5,
+   "tokens": 7321,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2016-p1-33",
+   "subject": "chemistry",
+   "qtype": "integer",
+   "predicted": "4",
+   "gold": "4",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 46.1,
+   "tokens": 3708,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "4"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2019-p2-26",
+   "subject": "chemistry",
+   "qtype": "multi_correct",
+   "predicted": "BC",
+   "gold": "BC",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 75.9,
+   "tokens": 5080,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": true,
+    "attempts": [
+     "BC"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -2,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2019-p2-8",
+   "subject": "physics",
+   "qtype": "multi_correct",
+   "predicted": "AD",
+   "gold": "AD",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 187.2,
+   "tokens": 11852,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": true,
+    "attempts": [
+     "AD"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -2,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p1-50",
+   "subject": "maths",
+   "qtype": "numerical",
+   "predicted": "1",
+   "gold": "1",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 183.7,
+   "tokens": 11570,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "1"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p2-15",
+   "subject": "physics",
+   "qtype": "numerical",
+   "predicted": "2.58",
+   "gold": "1.3",
+   "verified": false,
+   "marks": 0.0,
+   "max_marks": 3.0,
+   "seconds": 189.8,
+   "tokens": 11721,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "2.58"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p2-38",
+   "subject": "maths",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 140.8,
+   "tokens": 6452,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2022-p2-14",
+   "subject": "maths",
+   "qtype": "multi_correct",
+   "predicted": null,
+   "gold": "C",
+   "verified": false,
+   "marks": 0.0,
+   "max_marks": 4.0,
+   "seconds": 186.2,
+   "tokens": 11761,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": true,
+    "attempts": [
+     null
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -2,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p1-23",
+   "subject": "physics",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 138.2,
+   "tokens": 7452,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -1,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p1-51",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": null,
+   "gold": "D",
+   "verified": false,
+   "marks": 0.0,
+   "max_marks": 3.0,
+   "seconds": 188.6,
+   "tokens": 11902,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     null
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -1,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p2-1",
+   "subject": "maths",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 92.2,
+   "tokens": 5168,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -1,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p2-51",
+   "subject": "chemistry",
+   "qtype": "numerical",
+   "predicted": "30",
+   "gold": "51",
+   "verified": false,
+   "marks": 0.0,
+   "max_marks": 3.0,
+   "seconds": 191.8,
+   "tokens": 12172,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "30"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  }
+ ]
+}
