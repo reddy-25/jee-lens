@@ -62,6 +62,23 @@ async def test_sympy_tool_evaluates_and_blocks_python_escapes():
         await tool.handler(expression="__import__('os').system('true')")
 
 
+def test_vision_assembly_ignores_a_misread_page():
+    # Page 2 holds only instructions, but the VLM "saw" a maths question 1 there.
+    reads = [
+        PageRead(
+            1, subject="physics", questions=[{"number": "Q.1", "text": "Q1"}, {"number": "Q.2", "text": "Q2"}]
+        ),
+        PageRead(2, subject="maths", questions=[{"number": 1, "text": "invented"}]),
+        PageRead(3, subject="physics", questions=[{"number": "Q3", "text": "Q3"}]),
+    ]
+    records = assemble(reads, ("physics", "chemistry", "maths"))
+    assert [(r.subject, r.number, r.text) for r in records] == [
+        ("physics", 1, "Q1"),
+        ("physics", 2, "Q2"),
+        ("physics", 3, "Q3"),
+    ]
+
+
 def test_vision_assembly_carries_subject_and_merges_continuations():
     scheme = [{"qtype": "single_correct", "full_marks": 3, "negative_marks": 1}]
     reads = [

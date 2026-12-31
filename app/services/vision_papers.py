@@ -50,29 +50,35 @@ class VisionPaperService:
         self._jeebench = jeebench
         self._dpi = dpi
 
-    async def read_page(self, image: bytes, page: int) -> tuple[PageRead, float, int]:
+    async def read_page(self, image: bytes, page: int) -> tuple[PageRead | None, float, int]:
+        """Read one page; None when the VLM's JSON stays invalid after a retry with a larger budget."""
         started = time.perf_counter()
         prefix = '{"subject": "'
-        res = await self._llm.chat(
-            self._model,
-            [Message("user", prompts.VISION_PAGE, images=[image])],
-            temperature=0.0,
-            max_tokens=3000,
-            prefill=NO_THINK + prefix,
-        )
-        text = prefix + res.content
-        try:
-            data: dict[str, Any] = json.loads(json_object(text))
-        except json.JSONDecodeError:
-            log.warning("page %s: invalid JSON from the VLM", page)
-            data = {}
+        data: dict[str, Any] | None = None
+        tokens = 0
+        for max_tokens in (3000, 6000):
+            res = await self._llm.chat(
+                self._model,
+                [Message("user", prompts.VISION_PAGE, images=[image])],
+                temperature=0.0,
+                max_tokens=max_tokens,
+                prefill=NO_THINK + prefix,
+            )
+            tokens += res.completion_tokens
+            try:
+                data = json.loads(json_object(prefix + res.content))
+                break
+            except json.JSONDecodeError:
+                log.warning("page %s: invalid JSON from the VLM (max_tokens=%s)", page, max_tokens)
+        if data is None:
+            return None, time.perf_counter() - started, tokens
         read = PageRead(
             page=page,
             subject=str(data.get("subject", "")).lower().replace("mathematics", "maths"),
             sections=[s for s in data.get("sections") or [] if isinstance(s, dict)],
             questions=[q for q in data.get("questions") or [] if isinstance(q, dict)],
         )
-        return read, time.perf_counter() - started, res.completion_tokens
+        return read, time.perf_counter() - started, tokens
 
     def _cached(self, key: str) -> PageRead | None:
         try:
@@ -89,6 +95,7 @@ class VisionPaperService:
         pdf = await asyncio.to_thread(self._store.get_bytes, doc.s3_key)
         images = await asyncio.to_thread(_page_images, pdf, self._dpi)
         reads: list[PageRead] = []
+        unreadable: list[int] = []
         seconds: list[float] = []
         tokens = 0
         for i, img in enumerate(images, 1):
@@ -101,12 +108,15 @@ class VisionPaperService:
                 reads.append(cached)
                 continue
             read, s, t = await self.read_page(img, i)
+            seconds.append(s)
+            tokens += t
+            if read is None:
+                unreadable.append(i)
+                continue
             await asyncio.to_thread(
                 self._store.put_bytes, key, json.dumps(dataclasses.asdict(read)).encode(), "application/json"
             )
             reads.append(read)
-            seconds.append(s)
-            tokens += t
             log.info(
                 "vlm page",
                 extra={"doc": doc_id, "page": i, "questions": len(read.questions), "s": round(s, 1)},
@@ -120,7 +130,9 @@ class VisionPaperService:
             by_subject[r.subject] = by_subject.get(r.subject, 0) + 1
         return {
             "doc_id": doc_id,
-            "pages": len(reads),
+            "pages": len(reads) + len(unreadable),
+            "pages_unreadable": unreadable,
+            "pages_from_cache": len(reads) - (len(seconds) - len(unreadable)),
             "seconds_per_page": round(sum(seconds) / max(1, len(seconds)), 1),
             "completion_tokens": tokens,
             "questions": len(records),
