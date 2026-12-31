@@ -97,6 +97,7 @@ class Container:
     solver_runs: PgSolveRunRepository
     evals: PgEvalRepository
     question_images: QuestionImageService
+    catalog_documents: PgDocumentRepository
 
     @classmethod
     def build(cls, settings: Settings) -> Container:
@@ -122,6 +123,7 @@ class Container:
             reranker,
             rrf_k=settings.rrf_k,
             candidates=settings.search_candidates,
+            sparse_weight=settings.search_sparse_weight,
         )
         tools = ToolRegistry(build_tools(settings, search, questions), embedder)
         runs = PgSolveRunRepository(pool)
@@ -155,6 +157,7 @@ class Container:
             solver_runs=runs,
             evals=PgEvalRepository(pool),
             question_images=QuestionImageService(documents, store, settings.question_image_dpi),
+            catalog_documents=documents,
         )
 
     async def start(self) -> None:
@@ -194,7 +197,7 @@ def build_solve_service(
     )
     return SolveService(
         ReaderAgent(llm, settings.reader_model, settings.classifier_model),
-        ResearcherAgent(search),
+        ResearcherAgent(search, mode=settings.researcher_mode),
         SolverAgent(
             llm,
             tools,

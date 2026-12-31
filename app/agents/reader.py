@@ -20,6 +20,7 @@ from app.agents import prompts
 from app.agents.base import step, tokens
 from app.models.domain import QuestionType
 from app.models.solve import Option, ReadProblem, SolveState
+from app.pipeline.solve.jsontext import json_object
 from app.services.llm import LLM, NO_THINK, ChatResult, Message
 
 
@@ -138,7 +139,7 @@ class ReaderAgent:
             )
             results.append(res)
             try:
-                out = _VisionOut.model_validate(json.loads(_json_object(prefix + res.content)))
+                out = _VisionOut.model_validate(json.loads(json_object(prefix + res.content)))
             except (json.JSONDecodeError, ValidationError) as exc:
                 messages = [
                     *messages,
@@ -172,12 +173,6 @@ class ReaderAgent:
             return _ClassifyOut.model_validate(json.loads(res.content))
         except (json.JSONDecodeError, ValidationError):
             return _ClassifyOut(subject="physics", qtype="single_correct" if options else "numerical")
-
-
-def _json_object(text: str) -> str:
-    """Trim anything after the last closing brace (models sometimes add a sentence)."""
-    end = text.rfind("}")
-    return text[: end + 1] if end != -1 else text
 
 
 def _subject(value: str) -> Any:

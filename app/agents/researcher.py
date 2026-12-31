@@ -22,8 +22,11 @@ def research_query(problem: ReadProblem) -> str:
 class ResearcherAgent:
     name = "researcher"
 
-    def __init__(self, search: SearchService, top_k: int = 4, max_chars: int = 1200) -> None:
+    def __init__(
+        self, search: SearchService, top_k: int = 4, max_chars: int = 1200, mode: str = "dense"
+    ) -> None:
         self._search = search
+        self._mode = mode
         self._top_k = top_k
         self._max_chars = max_chars
 
@@ -33,9 +36,12 @@ class ResearcherAgent:
         if problem is None or not state.request.config.use_rag:
             return {"steps": [step(self.name, [], "skipped (RAG off)", started)]}
         query = research_query(problem)
-        res = await self._search.search(query, SearchFilters(subject=problem.subject), top_k=self._top_k * 2)
+        k = self._top_k * 2
+        res = await self._search.search(
+            query, SearchFilters(subject=problem.subject), top_k=k, mode=self._mode
+        )
         if not res.results:
-            res = await self._search.search(query, SearchFilters(), top_k=self._top_k * 2)
+            res = await self._search.search(query, SearchFilters(), top_k=k, mode=self._mode)
         # Exercises are questions, not explanations; prefer text, worked examples and summaries.
         chunks = [r for r in res.results if r.kind is not ChunkKind.EXERCISE][: self._top_k]
         evidence = [

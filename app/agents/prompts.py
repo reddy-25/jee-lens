@@ -83,3 +83,14 @@ EXPLAINER = (
     "word for word from that excerpt. Only cite excerpts that really support the sentence; if none apply, "
     "cite nothing. Keep the explanation under 250 words and use LaTeX between $...$ for maths."
 )
+
+VISION_PAGE = (
+    "This is one page of a JEE (Advanced) exam paper. Transcribe it as JSON. `subject`: the subject header "
+    "printed on this page (physics, chemistry or maths), else an empty string. `sections`: for every SECTION "
+    "instruction box on the page, its qtype (single_correct, multi_correct, integer, numerical, matrix_match), "
+    "full_marks, negative_marks (a positive number, 0 if none) and partial (true if partial marks exist). "
+    "`questions`: every question on the page with its number, the stem in `text` (maths in LaTeX between $...$) "
+    "and options with labels A-D; describe figures briefly inside the text in square brackets. A question cut "
+    "off at the top of the page continues the previous page: give it the number of the previous question if "
+    "no number is printed. Do not solve anything. Reply with JSON only."
+)

@@ -1,0 +1,79 @@
+"""Run a plan of eval chunks politely on a shared machine.
+
+Each chunk takes the machine-wide heavy-job lock (~/.ai-projects-heavy.lock, created with mkdir), runs one
+`jee-lens eval ... --limit N`, releases the lock (also on failure) and pauses so other jobs get a turn.
+Runs are resumable by name, so the plan can be restarted at any time.
+
+    python scripts/eval_driver.py scripts/eval_plan.txt
+Plan file: one `jee-lens` argument string per line; `#` comments. A line with `--prepare-only` runs once.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+import subprocess
+import sys
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+LOCK = Path.home() / ".ai-projects-heavy.lock"
+PAUSE_S = 150
+POLL_S = 120
+
+
+def acquire(label: str) -> None:
+    while True:
+        try:
+            LOCK.mkdir()
+        except FileExistsError:
+            owner = (LOCK / "owner").read_text().strip() if (LOCK / "owner").exists() else "?"
+            print(f"lock busy ({owner}); waiting", flush=True)
+            time.sleep(POLL_S)
+            continue
+        (LOCK / "owner").write_text(f"jee-lens {datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} {label}\n")
+        return
+
+
+def release() -> None:
+    for p in (LOCK / "owner",):
+        p.unlink(missing_ok=True)
+    LOCK.rmdir()
+
+
+def chunk(args: list[str]) -> int:
+    """Run one chunk; return the number of items processed (0 = run finished)."""
+    proc = subprocess.run(
+        [str(Path(sys.executable).parent / "jee-lens"), *args], capture_output=True, text=True
+    )
+    sys.stdout.write(proc.stdout[-3000:])
+    if proc.returncode != 0:
+        sys.stdout.write(proc.stderr[-3000:])
+        raise RuntimeError(f"jee-lens exited {proc.returncode}")
+    for line in proc.stdout.splitlines():
+        if line.startswith('{"processed"'):
+            return int(json.loads(line)["processed"])
+    return 0
+
+
+def main(plan_path: str) -> None:
+    lines = [ln.strip() for ln in Path(plan_path).read_text().splitlines()]
+    for line in [ln for ln in lines if ln and not ln.startswith("#")]:
+        args = shlex.split(line)
+        once = "--prepare-only" in args
+        while True:
+            acquire(" ".join(args[:3]))
+            try:
+                print(f"[{datetime.now():%H:%M}] {line}", flush=True)
+                processed = chunk(args)
+            finally:
+                release()
+            if once or processed == 0:
+                break
+            time.sleep(PAUSE_S)
+        time.sleep(PAUSE_S)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

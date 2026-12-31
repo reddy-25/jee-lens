@@ -1,0 +1,52 @@
+{"request": "What is the derivative of x^2 sin x?", "tools": ["sympy"]}
+{"request": "Find all real roots of x^3 - 6x^2 + 11x - 6 = 0", "tools": ["sympy"]}
+{"request": "Compute the determinant of the matrix [[2, 1, 3], [0, 4, 5], [1, 0, 6]]", "tools": ["sympy"]}
+{"request": "Evaluate the integral of 1/(1+x^2) from 0 to 1", "tools": ["sympy"]}
+{"request": "How many ways can 5 boys and 3 girls sit in a row if no two girls are together?", "tools": ["sympy"]}
+{"request": "Sum of the series 1^2 + 2^2 + ... + n^2 in closed form", "tools": ["sympy"]}
+{"request": "Limit of (1 - cos x)/x^2 as x approaches 0", "tools": ["sympy"]}
+{"request": "Simplify (tan x + cot x) sin x cos x", "tools": ["sympy"]}
+{"request": "Solve the system 2x + 3y = 7 and x - y = 1", "tools": ["sympy"]}
+{"request": "Expand (1 + x)^7 and give the coefficient of x^4", "tools": ["sympy"]}
+{"request": "Convert 72 km/h into metres per second", "tools": ["unit_convert"]}
+{"request": "How many joules is 13.6 electron volts?", "tools": ["unit_convert"]}
+{"request": "Express a pressure of 760 mm of mercury in pascal", "tools": ["unit_convert"]}
+{"request": "Change 27 degrees Celsius to kelvin", "tools": ["unit_convert"]}
+{"request": "What is 2.5 litre atmosphere of work in joules?", "tools": ["unit_convert"]}
+{"request": "Convert a density of 13.6 g per cubic centimetre to kg per cubic metre", "tools": ["unit_convert"]}
+{"request": "Is the expression (1/2) m v^2 / (k_B) dimensionally a temperature?", "tools": ["dimensions"]}
+{"request": "Check the units of h c / lambda for lambda = 500 nm", "tools": ["dimensions"]}
+{"request": "What are the dimensions of the quantity epsilon_0 E^2?", "tools": ["dimensions"]}
+{"request": "Verify that sqrt(L/g) has the dimension of time", "tools": ["dimensions"]}
+{"request": "Give me the value of Planck's constant", "tools": ["physical_constant"]}
+{"request": "What is the charge of an electron in coulombs?", "tools": ["physical_constant"]}
+{"request": "Value of the universal gas constant R in SI units", "tools": ["physical_constant"]}
+{"request": "Avogadro's number please", "tools": ["physical_constant"]}
+{"request": "Permittivity of free space epsilon naught", "tools": ["physical_constant"]}
+{"request": "What is the Rydberg constant?", "tools": ["physical_constant"]}
+{"request": "Electronic configuration of chromium", "tools": ["element_info"]}
+{"request": "What is the atomic mass of sulphur?", "tools": ["element_info"]}
+{"request": "Electronegativity of fluorine on the Pauling scale", "tools": ["element_info"]}
+{"request": "How many valence electrons does phosphorus have?", "tools": ["element_info"]}
+{"request": "Atomic number of manganese and its d-electron count", "tools": ["element_info"]}
+{"request": "Molar mass of glucose C6H12O6 from its structure OCC1OC(O)C(O)C(O)C1O", "tools": ["molecule_info"]}
+{"request": "How many stereoisomers does 2,3-dibromobutane have?", "tools": ["molecule_info"]}
+{"request": "Degree of unsaturation of benzaldehyde", "tools": ["molecule_info"]}
+{"request": "Count the chiral carbons in CC(O)C(N)C(=O)O", "tools": ["molecule_info"]}
+{"request": "Molecular formula of the compound with SMILES CC(=O)Oc1ccccc1C(=O)O", "tools": ["molecule_info"]}
+{"request": "Is CH3CH(OH)COOH optically active?", "tools": ["molecule_info"]}
+{"request": "What does NCERT say about the photoelectric effect?", "tools": ["search_textbook"]}
+{"request": "Find the textbook section on Le Chatelier's principle", "tools": ["search_textbook"]}
+{"request": "Explain Gauss's law with the NCERT page reference", "tools": ["search_textbook"]}
+{"request": "Where is the Cannizzaro reaction described in the class 12 chemistry book?", "tools": ["search_textbook"]}
+{"request": "Definition of a conservative force from the class 11 physics textbook", "tools": ["search_textbook"]}
+{"request": "Show me the worked example on binomial theorem in NCERT", "tools": ["search_textbook"]}
+{"request": "Has JEE Advanced asked a question on Young's double slit before?", "tools": ["past_paper_lookup"]}
+{"request": "Find previous year JEE questions about complex numbers on a circle", "tools": ["past_paper_lookup"]}
+{"request": "Old JEE Advanced problems on coordination compounds isomerism", "tools": ["past_paper_lookup"]}
+{"request": "Which past papers had a projectile motion question?", "tools": ["past_paper_lookup"]}
+{"request": "Similar exam questions to this electrochemistry cell EMF problem", "tools": ["past_paper_lookup"]}
+{"request": "Solve this JEE question fully and explain: a block slides down a rough incline of angle 30 degrees...", "tools": ["solve_question"]}
+{"request": "Here is a photo of my physics question, please work out the answer with an explanation", "tools": ["solve_question"]}
+{"request": "Give a verified, cited solution to: the number of real solutions of sin x = x/10 is", "tools": ["solve_question"]}
+{"request": "Answer this chemistry MCQ end to end with NCERT citations: which of the following is most acidic?", "tools": ["solve_question"]}

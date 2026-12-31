@@ -26,12 +26,14 @@ class SearchService:
         reranker: Reranker,
         rrf_k: int = 60,
         candidates: int = 50,
+        sparse_weight: float = 1.0,
     ) -> None:
         self._repo = repo
         self._embedder = embedder
         self._reranker = reranker
         self._rrf_k = rrf_k
         self._candidates = candidates
+        self.sparse_weight = sparse_weight
 
     async def search(
         self,
@@ -64,7 +66,11 @@ class SearchService:
             else:
                 sparse = await self._repo.sparse(query, filters, self._candidates)
 
-            fused = reciprocal_rank_fusion({"dense": dense, "sparse": sparse}, k=self._rrf_k)
+            fused = reciprocal_rank_fusion(
+                {"dense": dense, "sparse": sparse},
+                k=self._rrf_k,
+                weights={"dense": 1.0, "sparse": self.sparse_weight},
+            )
             pool_size = max(top_k, 20) if rerank and self._reranker.enabled else top_k
             head = fused[:pool_size]
             hydrated = await self._repo.hydrate([f.key for f in head])

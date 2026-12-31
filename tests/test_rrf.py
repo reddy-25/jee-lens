@@ -23,3 +23,9 @@ def test_rrf_ignores_duplicates_within_a_list_and_handles_empty():
 def test_rrf_rejects_bad_k():
     with pytest.raises(ValueError):
         reciprocal_rank_fusion({"x": ["a"]}, k=0)
+
+
+def test_rrf_weights_down_weight_a_list():
+    fused = reciprocal_rank_fusion({"dense": ["a", "b"], "sparse": ["b", "a"]}, k=60, weights={"sparse": 0.5})
+    assert [f.key for f in fused] == ["a", "b"]
+    assert fused[0].score == pytest.approx(1 / 61 + 0.5 / 62)

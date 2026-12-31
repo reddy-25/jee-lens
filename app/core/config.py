@@ -42,6 +42,10 @@ class Settings(BaseSettings):
 
     rrf_k: int = 60
     search_candidates: int = 50
+    # Full-corpus retrieval check (docs/PROGRESS.md): keyword search is weak on maths, so it gets half
+    # weight in RRF, and the researcher (question-style queries) uses dense search, which measured best.
+    search_sparse_weight: float = 0.5
+    researcher_mode: str = "dense"
 
     chunk_target_chars: int = 1800
     chunk_max_chars: int = 3000

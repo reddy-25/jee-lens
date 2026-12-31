@@ -11,8 +11,10 @@ class Fused[K: Hashable]:
     ranks: dict[str, int] = field(default_factory=dict)
 
 
-def reciprocal_rank_fusion[K: Hashable](rankings: dict[str, Sequence[K]], k: int = 60) -> list[Fused[K]]:
-    """Fuse ranked lists: score(d) = sum over lists of 1 / (k + rank), rank starting at 1.
+def reciprocal_rank_fusion[K: Hashable](
+    rankings: dict[str, Sequence[K]], k: int = 60, weights: dict[str, float] | None = None
+) -> list[Fused[K]]:
+    """Fuse ranked lists: score(d) = sum over lists of w_list / (k + rank), rank starting at 1.
 
     Ties are broken by best single rank, then by first appearance, so the output is deterministic.
     """
@@ -28,6 +30,6 @@ def reciprocal_rank_fusion[K: Hashable](rankings: dict[str, Sequence[K]], k: int
             seen.add(key)
             item = fused.setdefault(key, Fused(key, 0.0))
             order.setdefault(key, len(order))
-            item.score += 1.0 / (k + rank)
+            item.score += (weights or {}).get(name, 1.0) / (k + rank)
             item.ranks[name] = rank
     return sorted(fused.values(), key=lambda f: (-f.score, min(f.ranks.values()), order[f.key]))

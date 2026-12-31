@@ -66,6 +66,7 @@ services:
 
   migrate:
     build: .
+    image: jee-lens:local
     command: ["alembic", "upgrade", "head"]
     environment: *app-env
     depends_on:
@@ -74,6 +75,7 @@ services:
 
   app:
     build: .
+    image: jee-lens:local
     environment: *app-env
     ports: ["127.0.0.1:8401:8401"]
     extra_hosts: ["host.docker.internal:host-gateway"]
@@ -87,6 +89,7 @@ services:
 
   worker:
     build: .
+    image: jee-lens:local
     command: ["python", "-m", "app.workers.main"]
     environment: *app-env
     healthcheck:

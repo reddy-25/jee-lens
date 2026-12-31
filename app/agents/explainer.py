@@ -15,9 +15,10 @@ from pydantic import BaseModel, ValidationError
 
 from app.agents import prompts
 from app.agents.base import step, tokens
-from app.agents.solver import render_evidence, render_problem
+from app.agents.solver import render_problem
 from app.models.solve import CheckedCitation, Explanation, SolveState
 from app.pipeline.solve.citations import match_score, strip_refs
+from app.pipeline.solve.jsontext import json_object
 from app.repositories.interfaces import ContentRepository
 from app.services.llm import LLM, ChatResult, Message
 
@@ -65,12 +66,20 @@ class ExplainerAgent:
             return {"steps": [step(self.name, [], "skipped", started)]}
         attempt = state.attempts[-1] if state.attempts else None
         answer = state.final_answer or (attempt.answer if attempt else None)
+        # Question first and last: with the excerpts first, gemma3:4b explained a worked example from an
+        # excerpt instead of the question in our first end-to-end test.
+        excerpts = "\n\n".join(
+            f"[{e.ref}] {e.citation.label()} - {e.heading or ''}\n{e.content}" for e in state.evidence
+        )
         user = (
-            render_evidence(state.evidence)
-            + "\n\n---\n\n"
+            "QUESTION TO EXPLAIN:\n"
             + render_problem(problem)
             + f"\n\nCorrect answer: {answer}\n\nSolver's working (for reference):\n"
-            + (attempt.working[-3000:] if attempt else "")
+            + (attempt.working[-2500:] if attempt else "")
+            + "\n\n---\nTextbook excerpts you may cite (they are background, not the question):\n\n"
+            + (excerpts or "(none)")
+            + "\n\n---\nNow explain the QUESTION TO EXPLAIN above and why the answer is "
+            + f"{answer}. Return JSON."
         )
         results: list[ChatResult] = []
         res = await self._llm.chat(
@@ -82,7 +91,7 @@ class ExplainerAgent:
         )
         results.append(res)
         try:
-            out = _Out.model_validate(json.loads(res.content))
+            out = _Out.model_validate(json.loads(json_object(res.content)))
         except (json.JSONDecodeError, ValidationError):
             out = _Out(explanation=res.content.strip())
         explanation = await self.cite_check(out, state)

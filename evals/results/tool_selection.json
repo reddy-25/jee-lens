@@ -1,0 +1,156 @@
+{
+ "embedder": "nomic-embed-text",
+ "requests": 52,
+ "recall": {
+  "recall@1": 0.75,
+  "recall@2": 0.904,
+  "recall@3": 0.923,
+  "recall@5": 0.981,
+  "mrr": 0.849,
+  "not_first": [
+   {
+    "request": "Find all real roots of x^3 - 6x^2 + 11x - 6 = 0",
+    "expected": [
+     "sympy"
+    ],
+    "top3": [
+     "solve_question",
+     "sympy",
+     "search_textbook"
+    ]
+   },
+   {
+    "request": "How many ways can 5 boys and 3 girls sit in a row if no two girls are together?",
+    "expected": [
+     "sympy"
+    ],
+    "top3": [
+     "solve_question",
+     "unit_convert",
+     "search_textbook"
+    ]
+   },
+   {
+    "request": "Limit of (1 - cos x)/x^2 as x approaches 0",
+    "expected": [
+     "sympy"
+    ],
+    "top3": [
+     "solve_question",
+     "sympy",
+     "unit_convert"
+    ]
+   },
+   {
+    "request": "Solve the system 2x + 3y = 7 and x - y = 1",
+    "expected": [
+     "sympy"
+    ],
+    "top3": [
+     "solve_question",
+     "sympy",
+     "search_textbook"
+    ]
+   },
+   {
+    "request": "Expand (1 + x)^7 and give the coefficient of x^4",
+    "expected": [
+     "sympy"
+    ],
+    "top3": [
+     "unit_convert",
+     "solve_question",
+     "physical_constant"
+    ]
+   },
+   {
+    "request": "Check the units of h c / lambda for lambda = 500 nm",
+    "expected": [
+     "dimensions"
+    ],
+    "top3": [
+     "unit_convert",
+     "physical_constant",
+     "dimensions"
+    ]
+   },
+   {
+    "request": "What is the atomic mass of sulphur?",
+    "expected": [
+     "element_info"
+    ],
+    "top3": [
+     "physical_constant",
+     "element_info",
+     "unit_convert"
+    ]
+   },
+   {
+    "request": "How many valence electrons does phosphorus have?",
+    "expected": [
+     "element_info"
+    ],
+    "top3": [
+     "physical_constant",
+     "element_info",
+     "unit_convert"
+    ]
+   },
+   {
+    "request": "Molar mass of glucose C6H12O6 from its structure OCC1OC(O)C(O)C(O)C1O",
+    "expected": [
+     "molecule_info"
+    ],
+    "top3": [
+     "unit_convert",
+     "molecule_info",
+     "physical_constant"
+    ]
+   },
+   {
+    "request": "What does NCERT say about the photoelectric effect?",
+    "expected": [
+     "search_textbook"
+    ],
+    "top3": [
+     "solve_question",
+     "search_textbook",
+     "physical_constant"
+    ]
+   },
+   {
+    "request": "Show me the worked example on binomial theorem in NCERT",
+    "expected": [
+     "search_textbook"
+    ],
+    "top3": [
+     "solve_question",
+     "search_textbook",
+     "unit_convert"
+    ]
+   },
+   {
+    "request": "Old JEE Advanced problems on coordination compounds isomerism",
+    "expected": [
+     "past_paper_lookup"
+    ],
+    "top3": [
+     "solve_question",
+     "molecule_info",
+     "search_textbook"
+    ]
+   },
+   {
+    "request": "Similar exam questions to this electrochemistry cell EMF problem",
+    "expected": [
+     "past_paper_lookup"
+    ],
+    "top3": [
+     "solve_question",
+     "search_textbook",
+     "element_info"
+    ]
+   }
+  ]
+ }
+}

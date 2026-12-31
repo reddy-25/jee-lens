@@ -57,3 +57,13 @@ def test_citation_check_and_ref_stripping():
     assert match_score("the motion is called uniform circular motion", page) > 95
     assert match_score("the entropy of an isolated system never decreases", page) < 70
     assert strip_refs("Uses Newton's law [1]. Also [2].", {2}) == "Uses Newton's law [1]. Also."
+
+
+def test_single_backslash_latex_in_model_json_survives_parsing():
+    import json
+
+    from app.pipeline.solve.jsontext import json_object
+
+    raw = 'Sure: {"explanation": "Use $\\frac{1}{2}$ and $\\theta$, $\\nu$.\\nDone", "citations": []}'
+    parsed = json.loads(json_object(raw))
+    assert parsed["explanation"] == "Use $\\frac{1}{2}$ and $\\theta$, $\\nu$.\nDone"
