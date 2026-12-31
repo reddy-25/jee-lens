@@ -71,10 +71,23 @@ def test_vision_assembly_carries_subject_and_merges_continuations():
             sections=scheme,
             questions=[{"number": 1, "text": "Q1 starts", "options": []}],
         ),
-        PageRead(2, questions=[{"number": 1, "text": "continues"}, {"number": 2, "text": "Q2"}]),
+        PageRead(
+            2,
+            questions=[
+                {"number": 1, "text": "continues"},
+                # the VLM sometimes returns options as plain strings
+                {"number": 2, "text": "Q2", "options": ["(A) 1 m", "(B) 2 m", "C. 3 m", {"text": "4 m"}]},
+            ],
+        ),
         PageRead(3, questions=[{"number": 1, "text": "first chemistry question"}]),
     ]
     records = assemble(reads, ("physics", "chemistry", "maths"))
     assert [(r.subject, r.number) for r in records] == [("physics", 1), ("physics", 2), ("chemistry", 1)]
     assert records[0].text == "Q1 starts\ncontinues" and records[0].page_numbers == [1, 2]
     assert records[0].marks_wrong == -1.0
+    assert [(o["label"], o["text"]) for o in records[1].options] == [
+        ("A", "1 m"),
+        ("B", "2 m"),
+        ("C", "3 m"),
+        ("D", "4 m"),
+    ]

@@ -7,6 +7,7 @@ number dropping back (e.g. 18 -> 1) means the next subject in the paper's order.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,6 +32,18 @@ def _scheme(section: dict[str, Any]) -> tuple[QuestionType, float, float, bool]:
     return qt, full, neg, bool(section.get("partial"))
 
 
+def _option(o: Any, index: int) -> dict[str, str]:
+    """The VLM returns options as {"label", "text"} objects or as plain strings like "(A) 2 m/s"."""
+    if isinstance(o, dict):
+        label = str(o.get("label", "")).strip("() .").upper()[:1] or "ABCD"[index % 4]
+        return {"label": label, "text": str(o.get("text", ""))}
+    text = str(o).strip()
+    m = re.match(r"^\(?([A-Da-d])[).:]\s*", text)
+    if m:
+        return {"label": m.group(1).upper(), "text": text[m.end() :]}
+    return {"label": "ABCD"[index % 4] if index < 4 else "", "text": text}
+
+
 def assemble(reads: list[PageRead], order: tuple[str, ...]) -> list[QuestionRecord]:
     subject = order[0]
     block = 0
@@ -53,10 +66,7 @@ def assemble(reads: list[PageRead], order: tuple[str, ...]) -> list[QuestionReco
                 subject = order[block]
             last_number = number
             qtype, full, neg, partial = scheme or (QuestionType.SINGLE, 3.0, -1.0, False)
-            options = [
-                {"label": str(o.get("label", "")).strip("() ").upper()[:1], "text": str(o.get("text", ""))}
-                for o in q.get("options") or []
-            ]
+            options = [_option(o, i) for i, o in enumerate(q.get("options") or [])]
             options = [o for o in options if o["label"] in ("A", "B", "C", "D")]
             if not options and qtype in (QuestionType.SINGLE, QuestionType.MULTI):
                 qtype = QuestionType.NUMERICAL

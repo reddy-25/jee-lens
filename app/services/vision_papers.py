@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import logging
 import time
@@ -73,6 +74,12 @@ class VisionPaperService:
         )
         return read, time.perf_counter() - started, res.completion_tokens
 
+    def _cached(self, key: str) -> PageRead | None:
+        try:
+            return PageRead(**json.loads(self._store.get_bytes(key)))
+        except NotFoundError:
+            return None
+
     async def read_paper(
         self, doc_id: str, pages: range | None = None, store: bool = False
     ) -> dict[str, Any]:
@@ -87,7 +94,16 @@ class VisionPaperService:
         for i, img in enumerate(images, 1):
             if pages is not None and i not in pages:
                 continue
+            # Page reads are cached in the object store, so a failure later in the run costs no VLM time.
+            key = f"vlm-pages/{doc_id}/{self._model.replace(':', '_')}-{self._dpi}/p{i:03d}.json"
+            cached = await asyncio.to_thread(self._cached, key)
+            if cached is not None:
+                reads.append(cached)
+                continue
             read, s, t = await self.read_page(img, i)
+            await asyncio.to_thread(
+                self._store.put_bytes, key, json.dumps(dataclasses.asdict(read)).encode(), "application/json"
+            )
             reads.append(read)
             seconds.append(s)
             tokens += t
