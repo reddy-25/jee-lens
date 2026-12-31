@@ -142,6 +142,8 @@ Input is JEEBench's LaTeX text, so the reader is not involved.
 | `single` | one qwen3:4b call, generalist prompt | 25 | 7/12 | 7 | – | 161 |
 | `rag` | + 4 NCERT excerpts (dense search) | 36 | 10/12 | 5 | – | 147 |
 | `rag_tools` | + tools (top-4 by embedding) | 35 | 10/12 | 4 | **0** | 117 |
+| `specialists` | + subject solver prompts and toolsets | 29 | 8/12 | – | **0** | 163 |
+| `full` | + blind verifier, 1 re-solve | 23 (25 skipping unverified) | 8/12 | – | **0** | 294 |
 
 Reading it honestly: with 12 questions, one question is 3–4 marks. `single` → `rag` changed 3 questions from
 wrong to right and none the other way. All three had run into the 6,144-token cap without RAG; with the
@@ -150,6 +152,23 @@ which is a measure of run-to-run noise (sampling temperature > 0). The model **n
 questions even though 4 were offered each time: qwen3:4b (thinking) prefers to work everything out in its
 reasoning. Tools help only if the model calls them, so this run tells us nothing about their value on JEE
 problems.
+
+`rag` → `specialists`: the only two changes are questions where the specialist ran out of tokens with no FINAL
+answer (scored 0). `specialists` → `full` is the interesting one. The verifier is the same 4B model and sees
+only the question and the final answer:
+
+- It **rescued** one numerical question: two solver attempts (0.88, 1.07) disagreed with the verifier, which
+  got 1.3 twice; the majority over all answers returned 1.3 (correct, +3).
+- It **broke two correct answers**: first attempts C and AD (correct) were rejected because the verifier
+  got ACD / ABD. The re-solve feedback says "an independent re-solve got ACD", and the solver adopted it
+  (−12 marks swing). Once "verified", the wrong answer looked trustworthy.
+- It **agreed with a wrong answer** once (both said B; same model, same mistake).
+
+Verified answers were right 7 of 10 times, unverified 1 of 2. With a verifier that is the same model, agreement
+is weak evidence and disagreement is noisy. Leaking the verifier's answer into the re-solve turns the noise
+into flips. Next change (not made, so the runs below use the measured system): a blind re-solve that is told
+only that a check failed, and a final answer chosen from independent attempts instead of re-solves conditioned
+on the verifier.
 
 **Reading a scanned JEE (Advanced) paper with the VLM** (2019 Paper 1: 28 scanned pages, no text layer,
 54 questions, `jee-lens vlm-paper --year 2019 --paper 1 --store`). One qwen3-vl:4b call per page at 130 dpi
