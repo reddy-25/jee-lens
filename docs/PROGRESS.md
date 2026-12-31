@@ -241,7 +241,7 @@ lines are skipped (`scripts/eval_plan.done`) and runs resume by name.
 Not done:
 - Blind re-solve / independent-vote verifier (the measured fix for the verifier flips above), then re-run
   `jb12-full` as `jb12-full-blind`.
-- Getting the solvers to call tools (0 calls in 48 solver runs). Options: a prompt that requires a SymPy check
+- Getting the solvers to call tools (0 calls on the 36 eval questions where tools were offered). Options: a prompt that requires a SymPy check
   for numerical answers, or a non-thinking solver model with tools.
 - Text vs page-image (ColPali-style) retrieval comparison; reranker on the full corpus.
 - Scoring JEE (Advanced) 2019 Paper 1 from the VLM records (48 questions stored, 34 with gold answers).
