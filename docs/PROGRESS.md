@@ -221,3 +221,34 @@ can replay them.
   validity measures quoting, not support. Fix (caa3b5d): with no subject hint the researcher probes unfiltered
   and, if 4 of the 5 nearest chunks agree on another subject, uses it for retrieval and the solver. Eval items
   always carry their subject, so no eval number changes.
+
+## What is left, and what needs the user (2026-12-31 evening)
+
+Still running when this was written: `scripts/eval_driver.py scripts/eval_plan.txt` (lock-aware, resumable).
+It works through the whole JEE (Main) paper (2 April 2025 shift 1, 75 questions, full system, 15 per chunk,
+about 6 minutes a question) and then the 35 scoreable JEE (Advanced) 2023 Paper 1 questions. Results go to
+Postgres as they come; to publish them:
+
+```bash
+.venv/bin/jee-lens eval-report --name main-2025-04-02-s1-full   # → evals/results/main-2025-04-02-s1-full.json
+.venv/bin/jee-lens eval-report --name adv-2023-p1-full
+```
+
+If the driver is not running (reboot), restart it with
+`nohup .venv/bin/python -u scripts/eval_driver.py scripts/eval_plan.txt >> eval-driver.log 2>&1 &`; finished
+lines are skipped (`scripts/eval_plan.done`) and runs resume by name.
+
+Not done:
+- Blind re-solve / independent-vote verifier (the measured fix for the verifier flips above), then re-run
+  `jb12-full` as `jb12-full-blind`.
+- Getting the solvers to call tools (0 calls in 48 solver runs). Options: a prompt that requires a SymPy check
+  for numerical answers, or a non-thinking solver model with tools.
+- Text vs page-image (ColPali-style) retrieval comparison; reranker on the full corpus.
+- Scoring JEE (Advanced) 2019 Paper 1 from the VLM records (48 questions stored, 34 with gold answers).
+- The 4 VLM pages with malformed JSON (2019 P1 pages 4, 5, 7, 17).
+- Cloud model run: the OpenAI-compatible backend is implemented (`JEE_LLM_BACKEND=openai`) but was not run.
+
+Needs the user:
+- Official JEE (Advanced) answer keys for 2024–2026 (they are stored but cannot be scored); and a decision on
+  whether JEEBench's answers are acceptable as gold for 2016–2023 (used here).
+- Whether to spend money on a cloud-model run for comparison.

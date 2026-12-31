@@ -4,8 +4,9 @@ A student photographs a JEE question. JEE Lens reads it, retrieves the NCERT mat
 solves it with subject-specialist solvers and tools, verifies the answer independently, and explains it
 with citations (NCERT book, chapter, page) that are checked against the real page.
 
-Status: milestones 1 (corpus, ingestion, hybrid search) and 2 (solve path) are built; see docs/PROGRESS.md for
-the dated log and the numbers. Later sections marked (M3+) are the target design until their milestone lands.
+Status: all five milestones are built (corpus, ingestion and search; solve path; evals; MCP server; UI). The
+whole-paper JEE (Main) eval was still running in chunks at the time of writing. See docs/PROGRESS.md for the
+dated log, the numbers and what is left, and docs/writeup.md for the summary.
 
 ---
 
