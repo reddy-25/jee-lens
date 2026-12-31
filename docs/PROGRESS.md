@@ -206,6 +206,13 @@ time; a stronger explainer, or extracting quotes by span instead of asking for t
 The explanations generated here were stored on the runs (they were solved with the explainer off), so the UI
 can replay them.
 
+**Whole JEE (Main) paper, full system** (2 April 2025 shift 1, NTA final key, NTA marking +4/−1 for MCQs
+and numericals; input = the VLM transcription above, so the reader's errors count against the system). Partial
+at the time of writing, still running in chunks: **chemistry Q51–Q60: 35/40**, 9 of 10 correct, all 10
+"verified" (including the wrong one: Q58 answered C, key B, −1). p50 223 s per question. JEE (Main) is far
+easier for the model than JEE (Advanced). Do not read the chemistry number as a paper score; see
+`evals/results/main-2025-04-02-s1-full.json` (regenerate with `jee-lens eval-report`) for the latest.
+
 ## 2026-12-31: milestone 5 (UI and write-up): done
 
 - `/ui` (Preact + htm + KaTeX from a CDN, served by the API; no build step): text or photo in, agent steps

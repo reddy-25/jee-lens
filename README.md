@@ -136,6 +136,8 @@ local 4B models; details and caveats in [docs/PROGRESS.md](docs/PROGRESS.md)):
 With 12 questions, ±1 question (3–4 marks) is noise. The verifier, the same 4B model, turned two correct answers
 wrong once its answer was fed back to the solver. Citation check: 33 of 61 explainer quotes (54 %) were found
 verbatim on the cited page. Scanned paper (JEE (Advanced) 2019 P1) read by the VLM: 48 of 54 questions.
+Whole JEE (Main) paper from VLM transcriptions (2 April 2025 shift 1, NTA key and marking): in progress,
+chemistry Q51–60 scored 35/40.
 
 **Tool selection** (M4): 52 labelled requests, 9 tools, nomic-embed-text: recall@1 0.750, recall@3 0.923,
 MRR 0.849. Sending the top 3 schemas instead of all 9 costs 486 instead of 1,220 prompt tokens (−60 %,

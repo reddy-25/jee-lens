@@ -1,0 +1,305 @@
+{
+ "run": "main-2025-04-02-s1-full",
+ "summary": {
+  "overall": {
+   "items": 10,
+   "score": 35.0,
+   "score_skip_unverified": 35.0,
+   "max": 40.0,
+   "accuracy": 0.9
+  },
+  "by_subject": {
+   "chemistry": {
+    "items": 10,
+    "score": 35.0,
+    "score_skip_unverified": 35.0,
+    "max": 40.0,
+    "accuracy": 0.9
+   }
+  },
+  "by_qtype": {
+   "single_correct": {
+    "items": 10,
+    "score": 35.0,
+    "score_skip_unverified": 35.0,
+    "max": 40.0,
+    "accuracy": 0.9
+   }
+  },
+  "verified_share": 1.0,
+  "accuracy_when_verified": 0.9,
+  "accuracy_when_unverified": null,
+  "seconds_p50": 223.3,
+  "seconds_mean": 251.3,
+  "tokens_mean": 14005,
+  "inputs": {
+   "vlm": 10
+  }
+ },
+ "items": [
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-51",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "D",
+   "gold": "D",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 462.0,
+   "tokens": 27803,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "D",
+     "D"
+    ],
+    "truncated": false,
+    "tool_calls": 7,
+    "independent": [
+     null,
+     "D"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-52",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "B",
+   "gold": "B",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 121.1,
+   "tokens": 7199,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "B"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "B"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-53",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "D",
+   "gold": "D",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 198.5,
+   "tokens": 10995,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "D"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "D"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-54",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "B",
+   "gold": "B",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 285.7,
+   "tokens": 16675,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "B"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "B"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-55",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 165.7,
+   "tokens": 9367,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "C"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-56",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 264.0,
+   "tokens": 13879,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "A"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-57",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "B",
+   "gold": "B",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 359.4,
+   "tokens": 20366,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "C",
+     "B"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "D",
+     "B"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-58",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "B",
+   "verified": true,
+   "marks": -1.0,
+   "max_marks": 4.0,
+   "seconds": 230.3,
+   "tokens": 10903,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "C"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-59",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "D",
+   "gold": "D",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 210.1,
+   "tokens": 11553,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "D"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     null
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-60",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 216.3,
+   "tokens": 11309,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "A"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  }
+ ]
+}
