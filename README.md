@@ -122,6 +122,21 @@ On the first 20 chapters (M1) hybrid won (recall@5 0.956 vs 0.944 dense). On the
 confuses chapters that share vocabulary and is weak on maths (recall@5 0.27), so the researcher agent uses
 dense search. The weights were picked on these same queries. Reproduce with `jee-lens eval-retrieval`.
 
+**Evals** (M3; 12 JEE (Advanced) questions from JEEBench, 4 per subject, JEE (Advanced) 2023 marking, max 42;
+local 4B models; details and caveats in [docs/PROGRESS.md](docs/PROGRESS.md)):
+
+| config | score | correct |
+|---|---|---|
+| one model call | 25 | 7/12 |
+| + NCERT retrieval | **36** | 10/12 |
+| + tools offered (never called) | 35 | 10/12 |
+| + subject specialists | 29 | 8/12 |
+| + verifier, 1 re-solve | 23 | 8/12 |
+
+With 12 questions, ±1 question (3–4 marks) is noise. The verifier, the same 4B model, turned two correct answers
+wrong once its answer was fed back to the solver. Citation check: 33 of 61 explainer quotes (54 %) were found
+verbatim on the cited page. Scanned paper (JEE (Advanced) 2019 P1) read by the VLM: 48 of 54 questions.
+
 **Tool selection** (M4): 52 labelled requests, 9 tools, nomic-embed-text: recall@1 0.750, recall@3 0.923,
 MRR 0.849. Sending the top 3 schemas instead of all 9 costs 486 instead of 1,220 prompt tokens (−60 %,
 measured with qwen3:4b's `prompt_eval_count`).

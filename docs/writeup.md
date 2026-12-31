@@ -71,11 +71,21 @@ maximum 42 marks.
 | `single` | one model call | 25 | 7/12 | 7 | – |
 | `rag` | + 4 NCERT excerpts | 36 | 10/12 | 5 | – |
 | `rag_tools` | + tools offered | 35 | 10/12 | 4 | 0 |
+| `specialists` | + subject prompts and toolsets | 29 | 8/12 | – | 0 |
+| `full` | + verifier and one re-solve | 23 | 8/12 | – | 0 |
 
 Retrieval helped in the most mechanical way: the three questions it fixed had all run out of reasoning
 tokens without the excerpts. Tools did nothing because the model never called one. Going from `rag` to
 `rag_tools` changed one question each way, which shows the run-to-run noise. At this sample size a difference
 of one question (3–4 marks) means nothing.
+
+The verifier is the most instructive result. It is the same 4B model, and it sees only the question and the
+final answer. It rescued one answer and agreed with one wrong answer. It also turned two correct first
+answers into wrong ones: the re-solve was told "an independent re-solve got ACD", adopted ACD, and the wrong
+answer then came out "verified". A verifier built from the same model gives weak evidence when it agrees and
+noisy evidence when it disagrees, and passing its answer back to the solver turns that noise into flips. The
+fix I would try next is a blind re-solve plus a final vote over independent attempts. I did not make it during
+these runs so that the numbers describe one system.
 
 **Reading papers**: a JEE (Main) paper with no text layer (75 questions, 101 crops) transcribed at a median
 10.7 s per question, with 2 unreadable. A scanned JEE (Advanced) paper (2019 Paper 1, 28 pages) read page by
