@@ -1,0 +1,103 @@
+# JEE Lens: what I built and what I measured
+
+JEE Lens takes a photo (or the text) of a JEE question and returns an answer, whether an independent check
+agreed with it, and an explanation that cites the NCERT pages the solution depends on. Each citation is
+checked against the real page text before it is shown. Everything here runs locally on a laptop: a Mac M3 Pro
+with 18 GB of RAM and 4-billion-parameter models served by Ollama. Every number below comes with its setup;
+small samples are labelled as such.
+
+## The pipeline
+
+```
+reader ─► researcher ─► solver (maths | physics | chemistry, with tools) ─► verifier ─┬─► explainer
+                            ▲                                                       │
+                            └──────────── re-solve with the verifier's note ◄───────┘ (fail)
+```
+
+- **Reader** (qwen3-vl:4b): photo → question text in LaTeX, options, subject and question type, as JSON.
+  qwen3-vl is a thinking model. Pre-filling the assistant turn with an empty `<think></think>` block skips
+  the reasoning and takes a crop from about 90 s to 15–18 s with the same transcription. Ollama's JSON-schema
+  mode returns `{}` while a model thinks, so the reader pre-fills `{"text": "` and parses the rest.
+- **Researcher**: dense search over 3,256 NCERT chunks (pgvector, nomic-embed-text), subject-filtered,
+  exercises excluded, top 4.
+- **Solvers** (qwen3:4b Thinking-2507): one prompt and toolset per subject. Maths uses SymPy in a killable
+  subprocess; physics uses pint unit conversion, dimensional analysis and CODATA 2018 constants; chemistry
+  uses an element table and RDKit. All three can search the textbook. The answer must end in a
+  `FINAL:` line in the format the question type needs.
+- **Verifier** (qwen3:4b): sees the question and the solver's final answer, not its working, and must
+  produce its own `FINAL:` answer. It passes only if the two answers match (numerical tolerance as in JEE:
+  |p − g| ≤ 0.01 + 1 % of g). On a fail the solver retries with the verifier's note, up to `max_resolves`
+  times; if they never agree, the majority answer is returned, marked unverified.
+- **Explainer** (gemma3:4b, JSON mode): a short explanation with `[n]` references to the evidence.
+  `cite_check` fuzzy-matches each quoted span against the stored text of the cited page (rapidfuzz partial
+  ratio ≥ 85). References that fail are dropped from the text and shown struck out in the UI.
+
+The orchestrator is a LangGraph state graph with a deadline, a token budget and a re-solve limit. Every run
+(steps, tokens, seconds, citations) is stored in `solve_runs` and can be replayed in the UI with `?run=<id>`.
+
+## Corpus
+
+All 11 NCERT Physics, Chemistry and Maths books for class 11–12: 74 chapters, 1,923 pages, 3,256 chunks with
+chapter, section and printed page. Past papers: 40 JEE (Advanced) papers (2007–2026), 790 question records with
+section-level marking schemes, 235 of them with a public gold answer from JEEBench; 20 JEE (Main) papers with
+1,375 questions joined to NTA's final answer keys. The PDFs stay in a local object store; the repository has the
+fetch scripts and a manifest with checksums.
+
+JEE (Advanced) 2024–2026 have no public answer key that I could fetch, so they are stored but not scored.
+
+## Retrieval: hybrid lost once the corpus was complete
+
+On 20 chapters hybrid search (dense + full-text, reciprocal rank fusion) beat dense (recall@5 0.956 vs
+0.944). On all 74 chapters, with 240 exercise questions as queries, the result reversed: dense 0.908, hybrid
+0.858, keyword search 0.679, and 0.27 on maths. Maths chapters share vocabulary ("function", "limit",
+"integral") and exercises are formula-heavy, so keyword matching pulls the wrong chapter. Halving the keyword
+weight in RRF recovered part of the loss (0.879). The researcher, whose queries are whole questions, now uses
+dense search. `/search` stays hybrid at weight 0.5 because people type keywords. These weights were chosen on
+the same 240 queries, without a held-out set.
+
+## Evals
+
+<!-- EVALS:START -->
+Results are being filled in as the runs finish; see docs/PROGRESS.md.
+<!-- EVALS:END -->
+
+## MCP and tool selection
+
+The same tool objects the solvers use are served over MCP (stdio, or streamable HTTP on :8402 with
+DNS-rebinding protection), together with `solve_question` (the whole pipeline) and `select_tools`.
+`select_tools` embeds the request and ranks the tools by cosine similarity to "name: description". On 52
+labelled requests: recall@1 0.750, recall@3 0.923, MRR 0.849. Most top-1 misses rank `solve_question` first,
+because "solve a JEE question" matches any maths request.
+
+What it saves, measured as the model's real prompt tokens (`prompt_eval_count` with schemas minus without,
+cache defeated): all 9 schemas cost 1,220 tokens, the top 3 cost 486 (−60 %). With 9 tools that is only about
+730 tokens per call, but the cost grows linearly with the catalogue. That matters when a client connects
+several MCP servers, which is where this approach is useful.
+
+## Things that went wrong and what fixed them
+
+- **Thinking models and structured output.** Both qwen3 models always reason. JSON-schema mode broke
+  (`{}`), and `think=false` was ignored. Pre-filling worked for the VLM. It did not work for qwen3:4b,
+  which reasons inside its content anyway, so the solver gets a token cap and a "give your FINAL answer now"
+  nudge.
+- **A verifier that rubber-stamps.** At first the verifier passed with an 11-token "VERDICT: PASS". Now it
+  must produce its own final answer, and a pass means the two answers agree, not that it said so.
+- **Classifying from text.** gemma3 labelled a maths MCQ as a physics integer question, so the wrong
+  specialist solved it in the wrong format. The VLM now returns subject and type with the transcription, and
+  text-only input is classified by qwen3 with an empty think block.
+- **LaTeX inside JSON.** `"\frac"` decodes to a form feed plus "rac". Single backslashes before LaTeX
+  commands are now doubled before parsing.
+- **Explaining the wrong problem.** With the question only at the top of a long prompt, gemma3 explained
+  a worked example from the evidence. The question now appears both first and last in the prompt.
+- **Answer parsing.** "BCD" was rejected as a multi-correct answer, which would have scored every
+  multi-correct question as wrong. Caught before any eval ran, because the gold answers failed the same
+  normaliser.
+
+## Limits
+
+- 4B models on a laptop: a hard question takes 2–6 minutes and can run out of its token cap. Sample sizes
+  are small (tens of questions, not thousands), so the ablation differences have wide error bars.
+- The machine is shared with other projects through a lock, so evals ran in resumable chunks across the day.
+- The OpenAI-compatible backend (`JEE_LLM_BACKEND=openai`) is implemented but was not run.
+- Not done: a text vs page-image retrieval comparison (ColPali-style), and a reranker evaluation on the full
+  corpus.

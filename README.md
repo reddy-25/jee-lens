@@ -7,7 +7,7 @@ it depends on. JEE Lens is a multimodal RAG over the NCERT class 11 and 12 Physi
 textbooks and past JEE papers.
 
 ```
-photo ─► reader (VLM → LaTeX) ─► researcher (hybrid search) ─► subject solver (+ SymPy / pint / RDKit)
+photo ─► reader (VLM → LaTeX) ─► researcher (dense search) ─► subject solver (+ SymPy / pint / RDKit)
                                                                     │            ▲
                                                                     ▼   fail     │
                                                                 verifier ────────┘
@@ -17,7 +17,8 @@ photo ─► reader (VLM → LaTeX) ─► researcher (hybrid search) ─► sub
 
  corpus fetch ─► MinIO ─► Redis queue ─► worker: PDF → pages → chunks → nomic-embed-text ─► Postgres
                                                   papers → per-question records + answer keys   (pgvector + FTS)
- /search = pgvector ∪ Postgres full-text → RRF (k=60) → optional cross-encoder → chunks with citations
+ /search = pgvector ∪ Postgres full-text → weighted RRF (k=60) → optional cross-encoder → chunks with citations
+ MCP server (stdio / HTTP :8402) = the solver tools + solve_question + select_tools (embedding tool selection)
 ```
 
 Design (HLD + LLD + milestones): [docs/DESIGN.md](docs/DESIGN.md). Corpus sources and gaps:
@@ -56,12 +57,41 @@ curl -s localhost:8401/solve/upload -F image=@question.jpg
 | `POST /solve`, `/solve/upload`, `/solve/stream` | Solve from text or a photo; `stream` sends one server-sent event per agent step |
 | `GET /solve/runs/{id}`, `/pages/{doc_id}/{page}/image` | Stored solve run (steps, tokens, citations); cited page image |
 | `GET /health`, `/ready` | Liveness and dependency readiness |
+| `GET /ui/` | Demo UI: question or photo, live agent steps, answer, explanation, citations that open the NCERT page |
+
+### MCP server
+
+The solver's tools (SymPy, units, dimensions, CODATA constants, elements, RDKit molecules, textbook search,
+past-paper lookup), the whole pipeline (`solve_question`) and `select_tools` (ranks the tools for a task by
+embedding similarity, so a client loads only the top-k schemas) over MCP:
+
+```bash
+.venv/bin/jee-lens mcp                      # stdio
+docker compose up -d mcp                    # streamable HTTP at http://localhost:8402/mcp
+.venv/bin/jee-lens mcp-demo "de Broglie wavelength of an electron accelerated through 150 V, in nm?"
+```
+
+```json
+{ "mcpServers": { "jee-lens": {
+    "command": "/path/to/jee-lens/.venv/bin/jee-lens", "args": ["mcp"],
+    "env": { "JEE_DATABASE_URL": "postgresql://jee:jee@localhost:8432/jee_lens" } } } }
+```
+
+### Evals
+
+```bash
+.venv/bin/jee-lens eval --name jb12-full --source jeebench --per-subject 4 --config full   # resumable
+.venv/bin/jee-lens eval --name main-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm
+.venv/bin/jee-lens eval-report --name jb12-full           # → evals/results/jb12-full.json
+.venv/bin/jee-lens eval-tools                             # tool-selection recall@k and schema tokens
+.venv/bin/python scripts/eval_driver.py scripts/eval_plan.txt   # the whole plan, in chunks
+```
 
 ## Status
 
-Milestones 1-2 of 5 done: corpus, ingestion, hybrid search, and the solve path (reader, researcher,
-subject solvers with SymPy / pint / RDKit tools, verifier loop, explainer with checked citations).
-Evals, the MCP server and the UI are next. Dated log with numbers and decisions: [docs/PROGRESS.md](docs/PROGRESS.md).
+All five milestones are built: corpus and ingestion, hybrid search, the solve path (reader, researcher,
+subject solvers with SymPy / pint / RDKit tools, verifier loop, explainer with checked citations), evals,
+the MCP server with tool selection, and the UI. Write-up: [docs/writeup.md](docs/writeup.md). Dated log with numbers and decisions: [docs/PROGRESS.md](docs/PROGRESS.md).
 
 <!-- STATUS:START -->
 **Indexed** (2026-12-31, Mac M3 Pro, CPU parsing, Ollama `nomic-embed-text` on the host):
@@ -72,17 +102,23 @@ Evals, the MCP server and the UI are next. Dated log with numbers and decisions:
 | JEE (Advanced) | 40 papers stored (2007 to 2026). 790 per-question records from 2017, 2018 (physics and chemistry only), 2021 to 2026, with section, type, marking scheme (incl. partial marks) and options. 235 carry a JEEBench gold answer (2017 to 2023). 2024 to 2026 have no public answer key, so they are not scored. Scanned papers (2013, 2015, 2016, 2019), 2007 to 2014 and 2020 need the VLM reader; 2022 has 5 image-only pages. Page images are rendered at ingestion when page rendering is on. |
 | JEE (Main) | 20 B.E./B.Tech papers from NTA. 1,422 question records with NTA question and option ids; 1,375 joined to NTA final answer keys. One NTA PDF (28 Jan 2025 shift 1) has a broken xref table and yields 2 questions. |
 
-**Retrieval check** (2026-12-30, on the first 20 chapters; re-run on the full set in milestone 3): 90 NCERT
-exercise questions (5 per chapter, 18 chapters) used as queries; a hit is a non-exercise chunk from the
-question's own chapter. Subject filter on, no reranker.
+**Retrieval check** (2026-12-31, full corpus): 240 NCERT exercise questions from 55 chapters used as
+queries; a hit is a non-exercise chunk from the question's own chapter. Subject filter on, no reranker.
 
-| mode | recall@1 | recall@5 | recall@10 | MRR | p50 / p95 latency |
-|---|---|---|---|---|---|
-| sparse (Postgres FTS) | 0.511 | 0.800 | 0.889 | 0.636 | 27 / 70 ms |
-| dense (pgvector HNSW) | 0.722 | 0.944 | 0.967 | 0.816 | 57 / 107 ms |
-| hybrid (RRF, k=60) | **0.789** | **0.956** | **0.989** | **0.850** | 81 / 158 ms |
+| mode | recall@1 | recall@5 | recall@10 | MRR |
+|---|---|---|---|---|
+| sparse (Postgres FTS) | 0.408 | 0.679 | 0.804 | 0.532 |
+| dense (pgvector HNSW) | **0.733** | **0.908** | 0.946 | **0.811** |
+| hybrid (RRF, k=60, equal weights) | 0.708 | 0.858 | 0.929 | 0.778 |
+| hybrid, sparse weight 0.5 (the `/search` default) | 0.721 | 0.879 | 0.950 | 0.794 |
 
-Reproduce with `jee-lens eval-retrieval --per-chapter 5`.
+On the first 20 chapters (M1) hybrid won (recall@5 0.956 vs 0.944 dense). On the full corpus keyword search
+confuses chapters that share vocabulary and is weak on maths (recall@5 0.27), so the researcher agent uses
+dense search. The weights were picked on these same queries. Reproduce with `jee-lens eval-retrieval`.
+
+**Tool selection** (M4): 52 labelled requests, 9 tools, nomic-embed-text: recall@1 0.750, recall@3 0.923,
+MRR 0.849. Sending the top 3 schemas instead of all 9 costs 486 instead of 1,220 prompt tokens (−60 %,
+measured with qwen3:4b's `prompt_eval_count`).
 <!-- STATUS:END -->
 
 ## Copyright
