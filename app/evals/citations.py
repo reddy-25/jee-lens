@@ -11,8 +11,18 @@ import statistics
 import time
 from typing import Any
 
+from psycopg.types.json import Jsonb
+
 from app.agents.explainer import ExplainerAgent
-from app.models.solve import Attempt, Evidence, ReadProblem, SolveConfig, SolveRequest, SolveState
+from app.models.solve import (
+    Attempt,
+    Evidence,
+    Explanation,
+    ReadProblem,
+    SolveConfig,
+    SolveRequest,
+    SolveState,
+)
 from app.repositories.postgres.db import Pool
 
 
@@ -27,7 +37,17 @@ async def stored_runs(pool: Pool, limit: int) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-async def run(explainer: ExplainerAgent, rows: list[dict[str, Any]]) -> dict[str, Any]:
+async def save_explanation(pool: Pool, run_id: Any, explanation: Explanation) -> None:
+    """Fill in the explanation of a run that was solved with the explainer off (evals)."""
+    sql = "UPDATE solve_runs SET explanation = %s WHERE id = %s AND explanation IS NULL"
+    async with pool.connection() as conn:
+        await conn.execute(sql, (Jsonb(explanation.model_dump(mode="json")), run_id))
+
+
+async def run(
+    explainer: ExplainerAgent, rows: list[dict[str, Any]], pool: Pool | None = None
+) -> dict[str, Any]:
+    """Explain each stored run and check its citations; with a pool, store explanations runs lack."""
     per_run: list[dict[str, Any]] = []
     for row in rows:
         problem = ReadProblem.model_validate(row["problem"])
@@ -44,6 +64,8 @@ async def run(explainer: ExplainerAgent, rows: list[dict[str, Any]]) -> dict[str
         started = time.perf_counter()
         update = await explainer.run(state)
         exp = update["explanation"]
+        if pool is not None:
+            await save_explanation(pool, row["id"], exp)
         per_run.append(
             {
                 "run_id": str(row["id"]),

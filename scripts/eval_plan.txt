@@ -11,7 +11,7 @@ eval --name jb12-rag_tools --source jeebench --per-subject 4 --config rag_tools 
 # VLM reading of a scanned paper (no text layer): recovery and transcription fidelity vs JEEBench
 vlm-paper --year 2019 --paper 1 --store
 # Citation validity on stored solve runs (explainer + cite_check only)
-eval-citations --runs 30
+eval-citations --runs 30 --save
 eval --name jb12-specialists --source jeebench --per-subject 4 --config specialists --limit 8
 eval --name jb12-full --source jeebench --per-subject 4 --config full --limit 6
 # Whole JEE (Main) paper, official NTA key, full system

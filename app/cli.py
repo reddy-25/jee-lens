@@ -251,7 +251,7 @@ async def _eval_citations(c: Container, args: argparse.Namespace) -> None:
     report = {
         "model": c.settings.explainer_model,
         "threshold": c.settings.citation_min_score,
-        **(await citations.run(explainer, rows)),
+        **(await citations.run(explainer, rows, c.pool if args.save else None)),
     }
     out = Path(c.settings.corpus_dir).parent / "evals" / "results" / "citations.json"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -371,6 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     vp.add_argument("--store", action="store_true", help="replace the paper's question records")
     ec = sub.add_parser("eval-citations", help="citation validity: re-explain stored solve runs")
     ec.add_argument("--runs", type=int, default=20)
+    ec.add_argument("--save", action="store_true", help="store explanations in runs that have none")
     args = parser.parse_args(argv)
     settings = get_settings()
     configure_logging(settings.log_level, json_logs=False)
