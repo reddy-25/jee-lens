@@ -37,6 +37,10 @@ def raw_final(text: str) -> str | None:
 
 def _letters(text: str) -> str:
     text = text.upper()
+    # "ACD", "A, C", "A and D", "(A)(C)": only option letters once separators are removed.
+    compact = re.sub(r"[\s,;&/()+]|\bAND\b|\bOPTIONS?\b", "", text)
+    if re.fullmatch(r"[A-D]{1,4}", compact):
+        return "".join(sorted(set(compact)))
     # Prefer explicit (A)/(B) markers; fall back to standalone letters A-D.
     marked = re.findall(r"\(([A-D])\)", text)
     if not marked:

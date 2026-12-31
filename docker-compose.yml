@@ -106,6 +106,20 @@ services:
       resources:
         limits: { memory: 768m }
 
+  # MCP server over streamable HTTP at http://localhost:8402/mcp (stdio: `jee-lens mcp`).
+  mcp:
+    build: .
+    image: jee-lens:local
+    command: ["jee-lens", "mcp", "--http", "--host", "0.0.0.0", "--port", "8402"]
+    environment: *app-env
+    ports: ["127.0.0.1:8402:8402"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    deploy:
+      resources:
+        limits: { memory: 1g }
+
   # Optional trace viewer: `docker compose --profile obs up -d jaeger` and set
   # JEE_OTEL_ENDPOINT=http://jaeger:4318 (containers) or http://localhost:8418 (host CLI).
   jaeger:

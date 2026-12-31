@@ -250,6 +250,39 @@ gold answers into evals). Question images for evals and the UI are cropped from 
 - Retrieval: chapter recall@k on questions with a known chapter. Citation validity rate.
 - Text conversion vs. page-image retrieval.
 
+As built (M3): `app/evals/papers.py` builds items either from a stored paper (gold answer + the paper's own
+marking scheme per question; input = JEEBench LaTeX text when the question is in JEEBench, the PDF text
+layer when it is clean, otherwise the VLM transcription of the question crop, cached in
+`questions.metadata.vlm`) or from a stratified JEEBench sample (JEE Advanced 2023 scheme by type). Every
+scored item is a row in `eval_results`, so runs resume by name and run in chunks (`--limit`);
+`scripts/eval_driver.py` runs a plan of chunks under the machine-wide heavy-job lock and pauses between
+chunks. Two scoring policies: `answer_all` and `skip_unverified` (leave unverified answers blank where a
+wrong answer costs marks). Ablation ladder: `single` (one model call: no RAG, no tools, no verifier,
+generalist prompt) → `rag` → `rag_tools` (generalist with all tools) → `specialists` → `full`
+(+ verifier, one re-solve). Citation validity re-runs only the explainer + cite_check on stored solve runs.
+Scanned papers (no text layer) are read page by page by the VLM (`app/services/vision_papers.py`):
+subject header, section schemes and questions per page, assembled with subject/section carry-over and
+matched to JEEBench gold answers.
+
+### 2.9 MCP server and tool selection (M4)
+
+`app/mcpserver/server.py` is an MCP server (low-level SDK server, stdio or streamable HTTP on :8402 with
+DNS-rebinding protection) exposing the same `Tool` objects the solvers use, plus `solve_question` (the
+whole pipeline) and `select_tools` (ranks the server's tools for a task by embedding similarity). The
+client demo (`jee-lens mcp-demo`) calls `select_tools`, loads only the top-k schemas into a local model and
+executes its tool calls over MCP. Measured in `app/evals/tool_selection.py`: recall@k / MRR on 52
+labelled requests and the real prompt tokens (Ollama `prompt_eval_count`, prefix cache defeated with a
+nonce) that the schemas cost with all tools vs top-k.
+
+### 2.10 UI (M5)
+
+A single static page (`app/ui/index.html`, Preact + htm + KaTeX from a CDN, no build step) served by the
+API at `/ui`: question text and/or photo, optional subject/type, streamed agent steps over
+`/solve/stream`, answer with a verified badge, the reader's transcription, the explanation with KaTeX, and
+citations that open the cited NCERT page image (`/pages/{doc_id}/{page}/image`); failed citations are shown
+struck out. `?run=<id>` replays a stored solve run. Chosen over a Vite/React build to keep the compose demo
+to one image; the trade-off is a CDN dependency at view time.
+
 ---
 
 ## 3. Milestones
@@ -260,4 +293,6 @@ gold answers into evals). Question images for evals and the UI are cropped from 
 | 2 | Reader (VLM) + orchestrator + subject solvers with tools + verifier + explainer with citation checks; `/solve`; OTel traces with tokens | Solves a paper end-to-end locally within budgets |
 | 3 | Eval harness with real marking; ablations; retrieval recall; citation validity; text vs page-image retrieval; VLM transcription of equation-dense pages | Published score table in README |
 | 4 | MCP server with embedding-based tool selection (recall@k, tokens saved); solver exposed as a tool | MCP client demo + measurements |
+
+Status per milestone, with dates and numbers: docs/PROGRESS.md.
 | 5 | React + KaTeX UI: upload, streamed steps, citations that open the page image | Demo deployable with compose |

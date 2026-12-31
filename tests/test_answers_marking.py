@@ -11,6 +11,10 @@ from app.pipeline.solve.marking import Scheme, multi_partial, score
     [
         ("so the answer is\nFINAL: (B)", Q.SINGLE, "B"),
         ("FINAL: A, C and D", Q.MULTI, "ACD"),
+        ("FINAL: BCD", Q.MULTI, "BCD"),
+        ("FINAL: (A)(D)", Q.MULTI, "AD"),
+        ("FINAL: Options B and D", Q.MULTI, "BD"),
+        ("FINAL: The answer is C", Q.SINGLE, "C"),
         ("FINAL: $\\frac{3}{2}$", Q.NUMERICAL, "1.5"),
         ("... \\boxed{12}", Q.INTEGER, "12"),
         ("FINAL: 2.50 m/s", Q.NUMERICAL, "2.5"),

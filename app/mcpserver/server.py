@@ -169,8 +169,17 @@ async def serve_stdio(settings: Settings) -> None:
         await server.run(read, write, server.create_initialization_options())
 
 
-def serve_http(settings: Settings, port: int) -> None:
+def serve_http(settings: Settings, port: int, host: str = "127.0.0.1") -> None:
     import uvicorn
+    from mcp.server.transport_security import TransportSecuritySettings
 
     server = build_server(settings)
-    uvicorn.run(server.streamable_http_app(), host="127.0.0.1", port=port)
+    # Inside a container we bind 0.0.0.0 but still only accept localhost Host/Origin headers
+    # (DNS-rebinding protection); compose publishes the port on 127.0.0.1 only.
+    security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*"],
+        allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"],
+    )
+    app = server.streamable_http_app(host=host, transport_security=security)
+    uvicorn.run(app, host=host, port=port)

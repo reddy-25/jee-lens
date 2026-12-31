@@ -191,10 +191,18 @@ async def _eval_tools(c: Container, args: argparse.Namespace) -> None:
 
 
 async def _mcp_demo(c: Container, args: argparse.Namespace) -> None:
+    from pathlib import Path
+
     from app.mcpserver.client_demo import run_demo
 
-    for line in await run_demo(c.llm, c.settings.solver_model, args.request, k=args.k):
-        print(line, flush=True)
+    lines = [
+        f"request: {args.request}",
+        *await run_demo(c.llm, c.settings.solver_model, args.request, k=args.k),
+    ]
+    print("\n".join(lines), flush=True)
+    out = Path(c.settings.corpus_dir).parent / "evals" / "results" / "mcp_demo.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n")
 
 
 async def _vlm_paper(c: Container, args: argparse.Namespace) -> None:
@@ -285,12 +293,13 @@ def _serve_mcp(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="jee-lens mcp", description="Serve the JEE Lens tools over MCP")
     p.add_argument("--http", action="store_true", help="streamable HTTP instead of stdio")
     p.add_argument("--port", type=int, default=8402)
+    p.add_argument("--host", default="127.0.0.1")
     a = p.parse_args(argv)
     settings = get_settings()
     # stdout carries the MCP protocol on stdio; logs must go to stderr only.
     configure_logging(settings.log_level, json_logs=False, stderr=True)
     if a.http:
-        serve_http(settings, a.port)
+        serve_http(settings, a.port, a.host)
     else:
         asyncio.run(serve_stdio(settings))
     return 0
