@@ -208,4 +208,3 @@ class SolveService:
             trace_id=trace_id,
             error=state.error,
         )
-
