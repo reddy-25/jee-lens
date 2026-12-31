@@ -20,16 +20,19 @@ from pathlib import Path
 
 LOCK = Path.home() / ".ai-projects-heavy.lock"
 PAUSE_S = 60
-POLL_S = 10
+POLL_S = 5
 
 
 def acquire(label: str) -> None:
+    last = ""
     while True:
         try:
             LOCK.mkdir()
         except FileExistsError:
             owner = (LOCK / "owner").read_text().strip() if (LOCK / "owner").exists() else "?"
-            print(f"lock busy ({owner}); waiting", flush=True)
+            if owner != last:
+                print(f"lock busy ({owner}); waiting", flush=True)
+                last = owner
             time.sleep(POLL_S)
             continue
         (LOCK / "owner").write_text(f"jee-lens {datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} {label}\n")
@@ -59,7 +62,12 @@ def chunk(args: list[str]) -> int:
 
 def main(plan_path: str) -> None:
     lines = [ln.strip() for ln in Path(plan_path).read_text().splitlines()]
+    # Finished lines are recorded so a restarted driver skips them (eval runs also resume by name).
+    done_file = Path(plan_path).with_suffix(".done")
+    done = set(done_file.read_text().splitlines()) if done_file.exists() else set()
     for line in [ln for ln in lines if ln and not ln.startswith("#")]:
+        if line in done:
+            continue
         args = shlex.split(line)
         once = "--prepare-only" in args
         while True:
@@ -72,6 +80,8 @@ def main(plan_path: str) -> None:
             if once or processed == 0:
                 break
             time.sleep(PAUSE_S)
+        with done_file.open("a") as f:
+            f.write(line + "\n")
         time.sleep(PAUSE_S)
 
 

@@ -116,3 +116,18 @@ weights were compared on these same 240 queries; there is no held-out set.
   3 schemas, and executes its calls over MCP. For "de Broglie wavelength of an electron accelerated through
   150 V, in nm" it fetched h, mₑ and e and answered 0.100 nm (exact: 0.1001 nm).
 - Fixed on the way: the constants tool said "CODATA 2018"; pint 0.26 ships CODATA 2022 values.
+
+## 2026-12-31: milestone 3 (evals), in progress
+
+Setup for every number in this section: Mac M3 Pro, 18 GB, Ollama on the host, one request at a time.
+Reader qwen3-vl:4b (empty-think prefill), classifier/solvers/verifier qwen3:4b (Thinking-2507, always reasons),
+explainer gemma3:4b, embeddings nomic-embed-text. Solver cap 6,144 completion tokens, verifier 4,096, 4 tool
+rounds, 1 re-solve (`max_resolves=1`) in eval configs, 40k-token budget and 15-minute deadline per question.
+The machine is shared through a lock with other projects, so runs go in resumable chunks.
+
+**Reading a JEE (Main) paper with the VLM** (2 April 2025, shift 1, 75 questions). NTA's PDF has no text layer
+for the question bodies, so every question goes through the reader: question crops at 150 dpi (101 crops,
+questions spanning a page break get two), one VLM call per question. Mean 13.9 s, median 10.7 s, max 124 s
+per question; 17 minutes for the paper. 2 of 75 came back unreadable (empty text); 58 of the 60 MCQs came back
+with all four options. Known miss: an inline reaction scheme printed as an image ("consider the above
+reaction") is dropped from the text.
