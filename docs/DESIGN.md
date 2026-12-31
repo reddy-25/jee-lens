@@ -297,7 +297,7 @@ gives every side project one key, one place for fallbacks, and the same OpenAI d
 
 | Agent | Gateway model | Provider (fallback) |
 |---|---|---|
-| reader | `gemini-flash` | Gemini (vision) |
+| reader | `gemini-flash` | Gemini (vision; free tier ~20 requests/day, fallback reader `local-qwen3-vl-4b`) |
 | classifier | `gpt-oss-20b` | Groq (Cloudflare) |
 | solvers | `gpt-oss-120b` | Groq (Cloudflare) |
 | verifier | `qwen3.8-27b` | Groq (Cloudflare): a different model family from the solver |

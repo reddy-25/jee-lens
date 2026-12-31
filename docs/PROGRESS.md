@@ -229,33 +229,76 @@ easier for the model than JEE (Advanced). Do not read the chemistry number as a 
   and, if 4 of the 5 nearest chunks agree on another subject, uses it for retrieval and the solver. Eval items
   always carry their subject, so no eval number changes.
 
-## What is left, and what needs the user (2026-12-31 evening)
+## 2026-12-31 night: hosted models through the shared LiteLLM gateway
 
-Still running when this was written: `scripts/eval_driver.py scripts/eval_plan.txt` (lock-aware, resumable).
-It works through the whole JEE (Main) paper (2 April 2025 shift 1, 75 questions, full system, 15 per chunk,
-about 6 minutes a question) and then the 35 scoreable JEE (Advanced) 2023 Paper 1 questions. Results go to
-Postgres as they come; to publish them:
+- Default backend is now the shared LiteLLM gateway (`JEE_LLM_BACKEND=openai`, `localhost:8090/v1`; key only
+  in the local `.env`): reader `gemini-flash`, classifier `gpt-oss-20b`, solvers `gpt-oss-120b`, verifier
+  `qwen3.8-27b`, explainer `llama-3.3-70b`; embeddings stay on local Ollama. Design: DESIGN.md §2.11.
+- Hosted-chat fixes found on the way: Groq's 400 `tool_use_failed` (gpt-oss calls its built-in python tool when
+  no tools are offered, or sends non-JSON arguments) gets one retry with a note; 429/503 wait for
+  `retry-after`; dropped connections are retried; hosted APIs ignore the reader's prefill, so a complete JSON
+  object is accepted too.
+- Every step records the provider:model that answered (`x-litellm-model-name`), so the Cloudflare fallback is
+  visible in results; run configs hold the per-agent models; `eval-report` writes `status` (complete or
+  "partial: n of N") and `llm` into the JSON.
+- Out of quota now stops an eval instead of scoring the item 0 (`ProviderUnavailableError`, exit 3); the run
+  resumes by name. `eval_driver.py --hosted` skips the heavy lock.
+
+**First hosted run, Groq API direct** (`jb12-full-groq`, full system, explainer off; solver gpt-oss-120b,
+verifier qwen3.8-27b): **42/42, 12/12**, 11 of 12 verified, median 64 s per question (local full: 23/42,
+294 s). First pass had 5 crashes on the 400s above and 1 on non-JSON tool arguments; those were re-run after
+the fixes (the last one through the gateway, where part of it was served by Cloudflare; its row says so).
+
+**Ablation ladder through the gateway** (same 12 questions). Groq's 100 requests/day on `gpt-oss-120b` ran out
+first, then the Cloudflare account's daily free allocation, so the solver had no free provider left at
+21:05 IST; partial rows are compared with the local run on the same questions:
+
+| config | local 4B, n=12 (/42) | hosted (n) | local 4B on the same n |
+|---|---|---|---|
+| one model call | 25 | **21/21** (6) | 18/21 |
+| + NCERT retrieval | 36 | 35/42 (12) | 36/42 |
+| + tools offered | 35 | **14/14** (4; 6 tool calls) | 10/14 |
+| + subject specialists | 29 | not run yet (0) | – |
+| + verifier, 1 re-solve | 23 | **42/42** (12; Groq API direct) | 23/42 |
+
+(The last row is the Groq-direct run above, not a gateway run; `jb12-full-gw` has not started.) Tool use
+changed most: the hosted solver made 6 tool calls on 4 questions, the local 4B model none in 36 offers. The
+`rag` misses: one physics numerical answered 2.3 (key 1.3), and one question that hit the 6,144-token cap.
+
+Not started today for lack of quota: `jb12-specialists-gw`, `jb12-full-gw`, `adv-2023-p1-gw` (JEE (Advanced)
+2023 Paper 1, JEEBench gold) and `main-2025-04-02-s1-gw` (whole JEE (Main) 2 April 2025 shift 1, 75 questions,
+cached VLM reads). Gemini's free tier is about 20 requests a day per model, already used today by another
+project; none of these runs needs the reader (text and cached VLM input).
+
+Resume after the quotas reset (Cloudflare at 00:00 UTC = 05:30 IST; Groq is a rolling 24 h):
 
 ```bash
-.venv/bin/jee-lens eval-report --name main-2025-04-02-s1-full   # → evals/results/main-2025-04-02-s1-full.json
-.venv/bin/jee-lens eval-report --name adv-2023-p1-full
+nohup .venv/bin/python -u scripts/eval_driver.py --hosted scripts/eval_plan_hosted.txt >> eval-hosted.log 2>&1 &
+# then, per run: .venv/bin/jee-lens eval-report --name <run>   and commit evals/results/<run>.json
 ```
 
-If the driver is not running (reboot), restart it with
-`nohup .venv/bin/python -u scripts/eval_driver.py scripts/eval_plan.txt >> eval-driver.log 2>&1 &`; finished
-lines are skipped (`scripts/eval_plan.done`) and runs resume by name.
+A day of free quota covers roughly 25–40 full-system questions (about 3–4 solver calls each against 100 Groq
+requests plus the Cloudflare allocation), so the whole plan takes about 4–5 days, or less if the solver is
+spread over more models (e.g. physics on `qwen3.8-27b`) at the cost of comparability.
+
+## What is left, and what needs the user (2026-12-31 night)
+
+The local eval plan (`scripts/eval_plan.txt`) was stopped on purpose: the local JEE (Main) run is published as
+partial (15 of 75) and the hosted plan replaces the rest. Resume the hosted plan as described in the section
+above; finished lines are skipped (`scripts/eval_plan_hosted.done`) and runs resume by name.
 
 Not done:
 - Blind re-solve / independent-vote verifier (the measured fix for the verifier flips above), then re-run
   `jb12-full` as `jb12-full-blind`.
-- Getting the solvers to call tools (0 calls on the 36 eval questions where tools were offered). Options: a prompt that requires a SymPy check
-  for numerical answers, or a non-thinking solver model with tools.
+- Getting the local solver to call tools (0 calls on the 36 eval questions where tools were offered); the
+  hosted gpt-oss-120b does call them (6 calls on 4 questions).
 - Text vs page-image (ColPali-style) retrieval comparison; reranker on the full corpus.
 - Scoring JEE (Advanced) 2019 Paper 1 from the VLM records (48 questions stored, 34 with gold answers).
 - The 4 VLM pages with malformed JSON (2019 P1 pages 4, 5, 7, 17).
-- Cloud model run: the OpenAI-compatible backend is implemented (`JEE_LLM_BACKEND=openai`) but was not run.
+- Hosted runs still to finish (see the section above): rest of the ladder, JEE (Advanced) 2023 P1, the whole
+  JEE (Main) paper on hosted models. The local JEE (Main) run stays partial at 15 of 75 (46/60), on purpose.
 
 Needs the user:
 - Official JEE (Advanced) answer keys for 2024–2026 (they are stored but cannot be scored); and a decision on
   whether JEEBench's answers are acceptable as gold for 2016–2023 (used here).
-- Whether to spend money on a cloud-model run for comparison.
+- Whether to wait ~4–5 days of free quota for the hosted plan, or spread the solver over more free models.

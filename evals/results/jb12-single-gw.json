@@ -1,0 +1,248 @@
+{
+ "run": "jb12-single-gw",
+ "status": "partial: 6 of 12 questions",
+ "llm": {
+  "models": {
+   "maths": "gpt-oss-120b",
+   "reader": "gemini-flash",
+   "solver": "gpt-oss-120b",
+   "physics": "gpt-oss-120b",
+   "verifier": "qwen3.8-27b",
+   "chemistry": "gpt-oss-120b",
+   "explainer": "llama-3.3-70b",
+   "classifier": "gpt-oss-20b"
+  },
+  "backend": "openai"
+ },
+ "summary": {
+  "overall": {
+   "items": 6,
+   "score": 21.0,
+   "score_skip_unverified": 11.0,
+   "max": 21.0,
+   "accuracy": 1.0
+  },
+  "by_subject": {
+   "maths": {
+    "items": 4,
+    "score": 14.0,
+    "score_skip_unverified": 7.0,
+    "max": 14.0,
+    "accuracy": 1.0
+   },
+   "physics": {
+    "items": 2,
+    "score": 7.0,
+    "score_skip_unverified": 4.0,
+    "max": 7.0,
+    "accuracy": 1.0
+   }
+  },
+  "by_qtype": {
+   "integer": {
+    "items": 2,
+    "score": 8.0,
+    "score_skip_unverified": 8.0,
+    "max": 8.0,
+    "accuracy": 1.0
+   },
+   "multi_correct": {
+    "items": 1,
+    "score": 4.0,
+    "score_skip_unverified": 0.0,
+    "max": 4.0,
+    "accuracy": 1.0
+   },
+   "numerical": {
+    "items": 1,
+    "score": 3.0,
+    "score_skip_unverified": 3.0,
+    "max": 3.0,
+    "accuracy": 1.0
+   },
+   "single_correct": {
+    "items": 2,
+    "score": 6.0,
+    "score_skip_unverified": 0.0,
+    "max": 6.0,
+    "accuracy": 1.0
+   }
+  },
+  "verified_share": 0.0,
+  "accuracy_when_verified": null,
+  "accuracy_when_unverified": 1.0,
+  "seconds_p50": 49.1,
+  "seconds_mean": 49.3,
+  "tokens_mean": 1800,
+  "inputs": {
+   "jeebench_text": 6
+  },
+  "served": {
+   "cloudflare:openai/gpt-oss-120b": 6
+  }
+ },
+ "items": [
+  {
+   "item_id": "jeebench-2016-p1-16",
+   "subject": "physics",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 44.8,
+   "tokens": 1518,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p1-50",
+   "subject": "maths",
+   "qtype": "numerical",
+   "predicted": "1",
+   "gold": "1",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 53.2,
+   "tokens": 2072,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": false,
+    "attempts": [
+     "1"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p2-38",
+   "subject": "maths",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 49.8,
+   "tokens": 1817,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": 0,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2022-p2-14",
+   "subject": "maths",
+   "qtype": "multi_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": false,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 68.8,
+   "tokens": 2639,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": true,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -2,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p1-23",
+   "subject": "physics",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 30.7,
+   "tokens": 1043,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -1,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p2-1",
+   "subject": "maths",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": false,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 48.4,
+   "tokens": 1712,
+   "detail": {
+    "input": "jeebench_text",
+    "served": [
+     "cloudflare:openai/gpt-oss-120b"
+    ],
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [],
+    "marks_wrong": -1,
+    "stop_reason": "not_verified (verifier off)"
+   }
+  }
+ ]
+}

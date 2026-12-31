@@ -2,9 +2,10 @@
 
 JEE Lens takes a photo (or the text) of a JEE question and returns an answer, whether an independent check
 agreed with it, and an explanation that cites the NCERT pages the solution depends on. Each citation is
-checked against the real page text before it is shown. Everything here runs locally on a laptop: a Mac M3 Pro
-with 18 GB of RAM and 4-billion-parameter models served by Ollama. Every number below comes with its setup;
-small samples are labelled as such.
+checked against the real page text before it is shown. It was built and first measured entirely on a laptop
+(a Mac M3 Pro with 18 GB of RAM, 4-billion-parameter models served by Ollama); since 2026-12-31 the agents run
+on free hosted models through a shared LiteLLM gateway, and both setups are measured below. Every number comes
+with its setup; small samples and partial runs are labelled as such.
 
 ## The pipeline
 
@@ -87,6 +88,24 @@ noisy evidence when it disagrees, and passing its answer back to the solver turn
 fix I would try next is a blind re-solve plus a final vote over independent attempts. I did not make it during
 these runs so that the numbers describe one system.
 
+**Hosted models.** The same ladder through the shared LiteLLM gateway: solver `gpt-oss-120b` (Groq, then its
+Cloudflare twin once Groq's 100 requests/day ran out), verifier `qwen3.8-27b`. Both free daily quotas ran out
+partway, so partial rows are compared with the local run on the same questions:
+
+| config | local 4B, n=12 (/42) | hosted (n) | local 4B on the same n |
+|---|---|---|---|
+| one model call | 25 | **21/21** (6) | 18/21 |
+| + NCERT retrieval | 36 | 35/42 (12) | 36/42 |
+| + tools offered | 35 | **14/14** (4; 6 tool calls) | 10/14 |
+| + subject specialists | 29 | not run yet (0) | – |
+| + verifier, 1 re-solve | 23 | **42/42** (12; Groq API direct) | 23/42 |
+
+The full system with the verifier, which was the worst local configuration, scored 42/42 with hosted models,
+in a median 64 s instead of 294 s per question. This suggests the verifier flips above came from using the
+same weak model twice; with a different, stronger model family no correct answer was flipped. The hosted solver also calls
+tools. Twelve questions cannot separate `rag` from `full` at this level; the whole-paper runs can, and are
+queued for the next days of free quota.
+
 **Reading papers**: a JEE (Main) paper with no text layer (75 questions, 101 crops) transcribed at a median
 10.7 s per question, with 2 unreadable. A scanned JEE (Advanced) paper (2019 Paper 1, 28 pages) read page by
 page gave 48 of 54 questions; token-set similarity to JEEBench's text was 82.7 on average, and there was one
@@ -141,7 +160,8 @@ several MCP servers, which is where this approach is useful.
 
 - 4B models on a laptop: a hard question takes 2–6 minutes and can run out of its token cap. Sample sizes
   are small (tens of questions, not thousands), so the ablation differences have wide error bars.
+- Free hosted tiers allow about 100 requests a day per Groq model, a daily Cloudflare allocation and about 20
+  Gemini requests a day, so hosted evals run over several days and some rows above are partial (n stated).
 - The machine is shared with other projects through a lock, so evals ran in resumable chunks across the day.
-- The OpenAI-compatible backend (`JEE_LLM_BACKEND=openai`) is implemented but was not run.
 - Not done: a text vs page-image retrieval comparison (ColPali-style), and a reranker evaluation on the full
   corpus.

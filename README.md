@@ -54,6 +54,10 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 curl 'localhost:8401/search?q=range+of+a+projectile&subject=physics'
 ```
 
+Gemini's free tier allows only about 20 requests a day per model, so `gemini-flash` reads about 20 photos a
+day; after that set `JEE_READER_MODEL=local-qwen3-vl-4b` (local VLM through the same gateway). Evals do not
+need it: JEEBench input is text and paper questions are VLM-read once and cached.
+
 `jee-lens ingest --sync` runs ingestion in-process instead of through the queue. Any OpenAI-compatible
 endpoint works (set `JEE_LLM_URL` and the `JEE_*_MODEL` names). Fully local instead: `JEE_LLM_BACKEND=ollama`
 with `JEE_READER_MODEL=qwen3-vl:4b`, `JEE_CLASSIFIER_MODEL`/`JEE_SOLVER_MODEL`/`JEE_VERIFIER_MODEL=qwen3:4b`
@@ -146,11 +150,30 @@ local 4B models; details and caveats in [docs/PROGRESS.md](docs/PROGRESS.md)):
 | + subject specialists | 29 | 8/12 |
 | + verifier, 1 re-solve | 23 | 8/12 |
 
+**Hosted models through the shared LiteLLM gateway** (2026-12-31, same 12 questions; solver `gpt-oss-120b`
+served by Groq and, after Groq's 100-requests/day cap, by its Cloudflare twin; verifier `qwen3.8-27b` on Groq;
+each result row records the provider:model that answered). The free daily quotas (Groq and Cloudflare) ran
+out during the ladder, so three rows are partial and are compared with the local run on the same questions:
+
+| config | local 4B, n=12 (/42) | hosted (n) | local 4B on the same n |
+|---|---|---|---|
+| one model call | 25 | **21/21** (6) | 18/21 |
+| + NCERT retrieval | 36 | 35/42 (12) | 36/42 |
+| + tools offered | 35 | **14/14** (4; 6 tool calls) | 10/14 |
+| + subject specialists | 29 | not run yet (0) | – |
+| + verifier, 1 re-solve | 23 | **42/42** (12; Groq API direct) | 23/42 |
+
+The full system went from 23 to 42 of 42 (12/12) and from a median of 294 s to 64 s per question. The hosted
+solver calls tools (6 calls on 4 questions; the local 4B model made none in 36 offers). The only `rag` miss
+that is not an error is one physics numerical; the other hit the token cap. Still to run on the hosted setup
+(resumable, `scripts/eval_plan_hosted.txt`): the rest of the ladder, JEE (Advanced) 2023 Paper 1 and the whole
+JEE (Main) 2 April 2025 shift 1 paper.
+
 With 12 questions, ±1 question (3–4 marks) is noise. The verifier, the same 4B model, turned two correct answers
 wrong once its answer was fed back to the solver. Citation check: 33 of 61 explainer quotes (54 %) were found
 verbatim on the cited page. Scanned paper (JEE (Advanced) 2019 P1) read by the VLM: 48 of 54 questions.
-Whole JEE (Main) paper from VLM transcriptions (2 April 2025 shift 1, NTA key and marking): in progress,
-chemistry Q51–60 scored 35/40.
+Whole JEE (Main) paper from VLM transcriptions (2 April 2025 shift 1, NTA key and marking), local 4B models:
+partial, 15 of 75 questions (chemistry Q51–65), 46/60; stopped on purpose to move to hosted models.
 
 **Tool selection** (M4): 52 labelled requests, 9 tools, nomic-embed-text: recall@1 0.750, recall@3 0.923,
 MRR 0.849. Sending the top 3 schemas instead of all 9 costs 486 instead of 1,220 prompt tokens (−60 %,
