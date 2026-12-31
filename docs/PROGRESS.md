@@ -186,3 +186,19 @@ them struck out and the text keeps only verified references. A 4B explainer quot
 time; a stronger explainer, or extracting quotes by span instead of asking for them, is the obvious next step.
 The explanations generated here were stored on the runs (they were solved with the explainer off), so the UI
 can replay them.
+
+## 2026-12-31: milestone 5 (UI and write-up): done
+
+- `/ui` (Preact + htm + KaTeX from a CDN, served by the API; no build step): text or photo in, agent steps
+  streamed over SSE, answer with a verified badge, the reader's transcription, the explanation, citations that
+  open the cited NCERT page image, and failed citations struck out. `?run=<id>` replays a stored run.
+  Screenshot in the README (`docs/img/ui.png`) is a replay of a real run.
+- MCP server added to compose (`mcp` service on 127.0.0.1:8402); one image (`jee-lens:local`) for migrate, app,
+  worker and mcp.
+- Write-up: `docs/writeup.md`.
+- Found while making the screenshot: a projectile question typed without a subject was classified as maths,
+  retrieved maths excerpts (a radian-conversion example) and was solved by the maths solver, still correctly.
+  The explainer's citations to those excerpts were verbatim and therefore "valid" but irrelevant: citation
+  validity measures quoting, not support. Fix (caa3b5d): with no subject hint the researcher probes unfiltered
+  and, if 4 of the 5 nearest chunks agree on another subject, uses it for retrieval and the solver. Eval items
+  always carry their subject, so no eval number changes.

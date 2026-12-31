@@ -1,0 +1,227 @@
+{
+ "run": "jb12-full",
+ "summary": {
+  "overall": {
+   "items": 6,
+   "score": 15.0,
+   "score_skip_unverified": 15.0,
+   "max": 21.0,
+   "accuracy": 0.833
+  },
+  "by_subject": {
+   "maths": {
+    "items": 4,
+    "score": 8.0,
+    "score_skip_unverified": 8.0,
+    "max": 14.0,
+    "accuracy": 0.75
+   },
+   "physics": {
+    "items": 2,
+    "score": 7.0,
+    "score_skip_unverified": 7.0,
+    "max": 7.0,
+    "accuracy": 1.0
+   }
+  },
+  "by_qtype": {
+   "integer": {
+    "items": 2,
+    "score": 8.0,
+    "score_skip_unverified": 8.0,
+    "max": 8.0,
+    "accuracy": 1.0
+   },
+   "multi_correct": {
+    "items": 1,
+    "score": -2.0,
+    "score_skip_unverified": -2.0,
+    "max": 4.0,
+    "accuracy": 0.0
+   },
+   "numerical": {
+    "items": 1,
+    "score": 3.0,
+    "score_skip_unverified": 3.0,
+    "max": 3.0,
+    "accuracy": 1.0
+   },
+   "single_correct": {
+    "items": 2,
+    "score": 6.0,
+    "score_skip_unverified": 6.0,
+    "max": 6.0,
+    "accuracy": 1.0
+   }
+  },
+  "verified_share": 1.0,
+  "accuracy_when_verified": 0.833,
+  "accuracy_when_unverified": null,
+  "seconds_p50": 247.9,
+  "seconds_mean": 301.4,
+  "tokens_mean": 16877,
+  "inputs": {
+   "jeebench_text": 6
+  }
+ },
+ "items": [
+  {
+   "item_id": "jeebench-2016-p1-16",
+   "subject": "physics",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 248.3,
+   "tokens": 11677,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "6"
+    ],
+    "marks_wrong": 0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p1-50",
+   "subject": "maths",
+   "qtype": "numerical",
+   "predicted": "1",
+   "gold": "1",
+   "verified": true,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 296.6,
+   "tokens": 18371,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "1"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "1"
+    ],
+    "marks_wrong": 0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jeebench-2020-p2-38",
+   "subject": "maths",
+   "qtype": "integer",
+   "predicted": "6",
+   "gold": "6",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 247.4,
+   "tokens": 11025,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "6"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "6"
+    ],
+    "marks_wrong": 0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jeebench-2022-p2-14",
+   "subject": "maths",
+   "qtype": "multi_correct",
+   "predicted": "ACD",
+   "gold": "C",
+   "verified": true,
+   "marks": -2.0,
+   "max_marks": 4.0,
+   "seconds": 585.1,
+   "tokens": 36225,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": true,
+    "attempts": [
+     "C",
+     "ACD"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "ACD",
+     "ACD"
+    ],
+    "marks_wrong": -2,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p1-23",
+   "subject": "physics",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": true,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 231.5,
+   "tokens": 12601,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "A"
+    ],
+    "marks_wrong": -1,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jeebench-2023-p2-1",
+   "subject": "maths",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": true,
+   "marks": 3.0,
+   "max_marks": 3.0,
+   "seconds": 199.5,
+   "tokens": 11364,
+   "detail": {
+    "input": "jeebench_text",
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "C"
+    ],
+    "marks_wrong": -1,
+    "stop_reason": "verified"
+   }
+  }
+ ]
+}

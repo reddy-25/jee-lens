@@ -21,6 +21,12 @@ photo ─► reader (VLM → LaTeX) ─► researcher (dense search) ─► subj
  MCP server (stdio / HTTP :8402) = the solver tools + solve_question + select_tools (embedding tool selection)
 ```
 
+![JEE Lens UI: agent steps, verified answer, explanation and checked NCERT citations](docs/img/ui.png)
+
+*A question written for this project, solved locally (qwen3-vl:4b, qwen3:4b, gemma3:4b on a laptop): the
+classifier said maths, retrieval overruled it to physics, the physics solver and the blind verifier agreed on
+B, and of three citations the one quoting NCERT verbatim is kept while the other two are struck out.*
+
 Design (HLD + LLD + milestones): [docs/DESIGN.md](docs/DESIGN.md). Corpus sources and gaps:
 [corpus/README.md](corpus/README.md).
 
