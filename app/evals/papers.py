@@ -16,10 +16,11 @@ import io
 import json
 import logging
 import random
+import re
 import statistics
 import time
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -74,6 +75,13 @@ def load_jeebench(c: Container) -> list[dict[str, Any]]:
     return rows
 
 
+def jeebench_id(row: dict[str, Any]) -> str:
+    """`index` is per paper, so the id carries it: ('JEE Adv 2019 Paper 1', 51) -> jeebench-2019-p1-51."""
+    m = re.search(r"(\d{4}) Paper (\d)", row["description"])
+    paper = f"{m.group(1)}-p{m.group(2)}" if m else re.sub(r"\W+", "-", row["description"]).strip("-").lower()
+    return f"jeebench-{paper}-{row['index']}"
+
+
 def jeebench_items(
     c: Container, per_subject: int, seed: int = 11, years: tuple[int, ...] = ()
 ) -> list[EvalItem]:
@@ -96,7 +104,7 @@ def jeebench_items(
             scheme = JEEBENCH_TYPES[r["type"]]
             items.append(
                 EvalItem(
-                    item_id=f"jeebench-{r['index']}",
+                    item_id=jeebench_id(r),
                     subject=subject,
                     scheme=scheme,
                     gold=normalize(str(r["gold"]), scheme.qtype) or str(r["gold"]),
@@ -194,6 +202,9 @@ async def paper_items(
 
 
 async def run(c: Container, name: str, items: list[EvalItem], config: SolveConfig, limit: int | None) -> int:
+    dupes = [key for key, n in Counter(i.item_id for i in items).items() if n > 1]
+    if dupes:  # results are keyed by (run, item_id): a duplicate would be silently dropped
+        raise ValueError(f"duplicate eval item ids: {dupes}")
     run_id = await c.evals.ensure_run(name, {"solve": config.model_dump(), "items": len(items)})
     done = await c.evals.done_items(run_id)
     todo = [i for i in items if i.item_id not in done][: limit or None]
