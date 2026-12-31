@@ -17,7 +17,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from app.core.errors import DependencyError
+from app.core.errors import DependencyError, ProviderUnavailableError
 from app.core.telemetry import tracer
 
 _tracer = tracer(__name__)
@@ -48,6 +48,8 @@ class ChatResult:
     completion_tokens: int = 0
     seconds: float = 0.0
     truncated: bool = False
+    # provider/model that actually answered (a gateway may fall back to another provider)
+    served: str = ""
 
     @property
     def tokens(self) -> int:
@@ -149,6 +151,7 @@ class OllamaChat:
                 completion_tokens=int(data.get("eval_count", 0)),
                 seconds=round(time.perf_counter() - started, 2),
                 truncated=data.get("done_reason") == "length",
+                served=f"ollama:{model}",
             )
             _record(span, result)
         return result
@@ -176,6 +179,20 @@ class OpenAIChat:
             except ValueError:
                 wait = 2.0 * 2**attempt
             await asyncio.sleep(min(max(wait, 1.0), 60.0))
+        return r
+
+    async def _post_repaired(self, body: dict[str, Any]) -> httpx.Response:
+        """Groq rejects malformed tool calls with 400 tool_use_failed: gpt-oss calls its built-in python
+        tool even when no tools are offered, or sends non-JSON arguments. One retry with a note fixes it."""
+        r = await self._post(body)
+        if r.status_code == 400 and "tool_use_failed" in r.text:
+            note = (
+                "Tools take a JSON object of arguments; call them with valid JSON or reply in plain text."
+                if body.get("tools")
+                else "No tools are available in this step. Reply in plain text only."
+            )
+            messages = [*body["messages"], {"role": "system", "content": note}]
+            r = await self._post({**body, "messages": messages})
         return r
 
     @staticmethod
@@ -230,10 +247,14 @@ class OpenAIChat:
         started = time.perf_counter()
         with _tracer.start_as_current_span("llm.chat") as span:
             try:
-                r = await self._post(body)
-                r.raise_for_status()
+                r = await self._post_repaired(body)
             except httpx.HTTPError as exc:
-                raise DependencyError(f"chat completion ({model}) failed: {exc!r}") from exc
+                raise ProviderUnavailableError(f"chat completion ({model}) failed: {exc!r}") from exc
+            if r.is_error:
+                # The provider's error body says why (bad schema, too many tokens, daily cap); keep it.
+                outage = r.status_code == 429 or r.status_code >= 500
+                why = f"chat completion ({model}) failed: {r.status_code} {r.text[:500]}"
+                raise (ProviderUnavailableError if outage else DependencyError)(why)
             data = r.json()
             choice = data["choices"][0]
             msg = choice["message"]
@@ -250,9 +271,30 @@ class OpenAIChat:
                 completion_tokens=int(usage.get("completion_tokens", 0)),
                 seconds=round(time.perf_counter() - started, 2),
                 truncated=choice.get("finish_reason") == "length",
+                served=_served(r, data.get("model") or model),
             )
             _record(span, result)
         return result
+
+
+def _served(r: httpx.Response, model: str) -> str:
+    """provider/model behind the answer. A LiteLLM gateway names the deployment in x-litellm-* headers;
+    a direct provider is known by its host."""
+    base = r.headers.get("x-litellm-model-api-base") or str(r.request.url)
+    host = httpx.URL(base).host
+    provider = next((p for k, p in _PROVIDERS.items() if k in host), host)
+    name = (r.headers.get("x-litellm-model-name") or model).removeprefix("openai/@cf/")
+    return f"{provider}:{name.removeprefix(provider + '/')}"
+
+
+_PROVIDERS = {
+    "groq": "groq",
+    "cloudflare": "cloudflare",
+    "generativelanguage": "gemini",
+    "openrouter": "openrouter",
+    "localhost": "ollama",
+    "host.docker.internal": "ollama",
+}
 
 
 def _as_dict(arguments: Any) -> dict[str, Any]:

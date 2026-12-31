@@ -27,6 +27,7 @@ from uuid import UUID
 
 from app.agents.reader import ReaderAgent
 from app.core.container import Container
+from app.core.errors import ProviderUnavailableError
 from app.models.domain import Question, QuestionType
 from app.models.solve import Option, SolveConfig, SolveRequest, SolveState
 from app.pipeline.solve.answers import normalize
@@ -210,7 +211,21 @@ async def run(c: Container, name: str, items: list[EvalItem], config: SolveConfi
     dupes = [key for key, n in Counter(i.item_id for i in items).items() if n > 1]
     if dupes:  # results are keyed by (run, item_id): a duplicate would be silently dropped
         raise ValueError(f"duplicate eval item ids: {dupes}")
-    run_id = await c.evals.ensure_run(name, {"solve": config.model_dump(), "items": len(items)})
+    st = c.settings
+    llm = {
+        "backend": st.llm_backend,
+        "models": {
+            "reader": st.reader_model,
+            "classifier": st.classifier_model,
+            "solver": st.solver_model,
+            "maths": st.maths_model or st.solver_model,
+            "physics": st.physics_model or st.solver_model,
+            "chemistry": st.chemistry_model or st.solver_model,
+            "verifier": st.verifier_model,
+            "explainer": st.explainer_model,
+        },
+    }
+    run_id = await c.evals.ensure_run(name, {"solve": config.model_dump(), "items": len(items), "llm": llm})
     done = await c.evals.done_items(run_id)
     todo = [i for i in items if i.item_id not in done][: limit or None]
     for n, item in enumerate(todo, 1):
@@ -229,6 +244,10 @@ async def run(c: Container, name: str, items: list[EvalItem], config: SolveConfi
             )
             try:
                 res = await c.solver.solve(req)
+            except ProviderUnavailableError:
+                # Out of free quota or provider down: leave the item unscored so the run resumes it.
+                log.warning("provider unavailable; stopping run", extra={"run": name, "done": n - 1})
+                raise
             except Exception as exc:  # keep the run going; the item scores 0 and is visible in detail
                 log.exception("solve failed", extra={"item": item.item_id})
                 detail["error"] = repr(exc)[:500]
@@ -241,6 +260,7 @@ async def run(c: Container, name: str, items: list[EvalItem], config: SolveConfi
                     "tool_calls": sum(len(a.tool_calls) for a in res.attempts),
                     "stop_reason": res.stop_reason,
                     "truncated": any(a.truncated for a in res.attempts),
+                    "served": sorted({x for s in res.steps if s.served for x in s.served.split(",")}),
                 }
                 if res.explanation:
                     detail["citations"] = len(res.explanation.citations)
@@ -315,6 +335,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     out["seconds_mean"] = round(statistics.mean(r["seconds"] for r in rows), 1)
     out["tokens_mean"] = round(statistics.mean(r["tokens"] for r in rows))
     out["inputs"] = dict(sorted(_count(r["detail"].get("input", "?") for r in rows).items()))
+    served = [m for r in rows for m in r["detail"].get("served", [])]
+    if served:  # questions each provider:model took part in
+        out["served"] = dict(sorted(_count(served).items()))
     cites = [r["detail"] for r in rows if r["detail"].get("citations")]
     if cites:
         total = sum(d["citations"] for d in cites)

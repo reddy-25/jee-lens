@@ -62,7 +62,7 @@ class PgEvalRepository:
     async def ensure_run(self, name: str, config: dict[str, Any]) -> UUID:
         sql = """
             INSERT INTO eval_runs (name, config) VALUES (%s, %s)
-            ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id
+            ON CONFLICT (name) DO UPDATE SET config = eval_runs.config || EXCLUDED.config RETURNING id
         """
         async with self._pool.connection() as conn:
             row = await (await conn.execute(sql, (name, Jsonb(config)))).fetchone()
@@ -94,6 +94,12 @@ class PgEvalRepository:
                 await conn.execute("SELECT * FROM eval_results WHERE run_id = %s ORDER BY item_id", (run_id,))
             ).fetchall()
         return [dict(r) for r in rows]
+
+    async def run_config(self, run_id: UUID) -> dict[str, Any]:
+        async with self._pool.connection() as conn:
+            cur = await conn.execute("SELECT config FROM eval_runs WHERE id = %s", (run_id,))
+            row = await cur.fetchone()
+        return dict(row["config"]) if row and row["config"] else {}
 
     async def set_summary(self, run_id: UUID, summary: dict[str, Any]) -> None:
         async with self._pool.connection() as conn:

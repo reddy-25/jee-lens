@@ -108,6 +108,7 @@ class Explanation(BaseModel):
 class AgentStep(BaseModel):
     agent: str
     model: str | None = None
+    served: str | None = None  # provider:model that answered (differs from model after a gateway fallback)
     prompt_tokens: int = 0
     completion_tokens: int = 0
     seconds: float = 0.0

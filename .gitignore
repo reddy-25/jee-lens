@@ -16,5 +16,5 @@ __pycache__/
 !.env.example
 .DS_Store
 *.egg-info/
-scripts/eval_plan.done
+scripts/*.done
 !docs/img/*.png

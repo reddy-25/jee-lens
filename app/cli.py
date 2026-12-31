@@ -11,6 +11,7 @@ import time
 
 from app.core.config import get_settings
 from app.core.container import Container
+from app.core.errors import ProviderUnavailableError
 from app.core.logging import configure_logging
 from app.corpus import fetch as corpus_fetch
 from app.models.domain import QuestionType, SearchFilters
@@ -124,7 +125,13 @@ async def _eval(c: Container, args: argparse.Namespace) -> None:
     print(json.dumps({"run": args.name, "items": len(items), "config": args.config}), flush=True)
     if args.prepare_only:
         return
-    done = await papers.run(c, args.name, items, config, args.limit)
+    try:
+        done = await papers.run(c, args.name, items, config, args.limit)
+    except ProviderUnavailableError as exc:
+        # Keep what finished; the run resumes by name once the provider (or tomorrow's quota) is back.
+        await _eval_report(c, args)
+        print(json.dumps({"stopped": str(exc)[:300]}), flush=True)
+        raise SystemExit(3) from exc
     print(json.dumps({"processed": done}))
     await _eval_report(c, args)
 
@@ -159,7 +166,15 @@ async def _eval_report(c: Container, args: argparse.Namespace) -> None:
         | {"detail": r["detail"]}
         for r in rows
     ]
-    out.write_text(json.dumps({"run": args.name, "summary": summary, "items": slim}, indent=1, default=str))
+    config = await c.evals.run_config(run_id)
+    planned = config.get("items") or len(rows)
+    head = {
+        "run": args.name,
+        # A run stopped early (free-tier quota, or on purpose) is published as partial with n stated.
+        "status": "complete" if len(rows) >= planned else f"partial: {len(rows)} of {planned} questions",
+        "llm": config.get("llm"),
+    }
+    out.write_text(json.dumps(head | {"summary": summary, "items": slim}, indent=1, default=str))
     print(json.dumps(summary, indent=1))
 
 

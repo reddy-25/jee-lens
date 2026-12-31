@@ -17,6 +17,7 @@ def step(agent: str, results: list[ChatResult], summary: str, started: float) ->
     return AgentStep(
         agent=agent,
         model=results[-1].model if results else None,
+        served=",".join(sorted({r.served for r in results if r.served})) or None,
         prompt_tokens=sum(r.prompt_tokens for r in results),
         completion_tokens=sum(r.completion_tokens for r in results),
         seconds=round(time.perf_counter() - started, 2),

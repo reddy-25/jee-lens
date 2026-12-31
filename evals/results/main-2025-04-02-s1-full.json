@@ -1,39 +1,51 @@
 {
  "run": "main-2025-04-02-s1-full",
+ "status": "partial: 15 of 75 questions",
+ "llm": {
+  "models": {
+   "reader": "ollama:qwen3-vl:4b",
+   "solver": "ollama:qwen3:4b",
+   "verifier": "ollama:qwen3:4b",
+   "explainer": "ollama:gemma3:4b",
+   "classifier": "ollama:qwen3:4b"
+  },
+  "backend": "ollama"
+ },
  "summary": {
   "overall": {
-   "items": 10,
-   "score": 35.0,
-   "score_skip_unverified": 35.0,
-   "max": 40.0,
-   "accuracy": 0.9
+   "items": 15,
+   "score": 46.0,
+   "score_skip_unverified": 46.0,
+   "max": 60.0,
+   "accuracy": 0.8
   },
   "by_subject": {
    "chemistry": {
-    "items": 10,
-    "score": 35.0,
-    "score_skip_unverified": 35.0,
-    "max": 40.0,
-    "accuracy": 0.9
+    "items": 15,
+    "score": 46.0,
+    "score_skip_unverified": 46.0,
+    "max": 60.0,
+    "accuracy": 0.8
    }
   },
   "by_qtype": {
    "single_correct": {
-    "items": 10,
-    "score": 35.0,
-    "score_skip_unverified": 35.0,
-    "max": 40.0,
-    "accuracy": 0.9
+    "items": 15,
+    "score": 46.0,
+    "score_skip_unverified": 46.0,
+    "max": 60.0,
+    "accuracy": 0.8
    }
   },
-  "verified_share": 1.0,
-  "accuracy_when_verified": 0.9,
-  "accuracy_when_unverified": null,
-  "seconds_p50": 223.3,
-  "seconds_mean": 251.3,
-  "tokens_mean": 14005,
+  "verified_share": 0.933,
+  "accuracy_when_verified": 0.857,
+  "accuracy_when_unverified": 0.0,
+  "seconds_p50": 216.3,
+  "seconds_mean": 251.6,
+  "tokens_mean": 14148,
   "inputs": {
-   "vlm": 10
+   "unreadable": 1,
+   "vlm": 14
   }
  },
  "items": [
@@ -296,6 +308,129 @@
     "tool_calls": 0,
     "independent": [
      "A"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-61",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "C",
+   "gold": "C",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 292.5,
+   "tokens": 16447,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "C"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "C"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-62",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "A",
+   "gold": "A",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 203.2,
+   "tokens": 11326,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "A"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     "A"
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-63",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "B",
+   "gold": "B",
+   "verified": true,
+   "marks": 4.0,
+   "max_marks": 4.0,
+   "seconds": 192.7,
+   "tokens": 11138,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "B"
+    ],
+    "truncated": false,
+    "tool_calls": 0,
+    "independent": [
+     null
+    ],
+    "marks_wrong": -1.0,
+    "stop_reason": "verified"
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-64",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": null,
+   "gold": "A",
+   "verified": false,
+   "marks": 0.0,
+   "max_marks": 4.0,
+   "seconds": 0.0,
+   "tokens": 0,
+   "detail": {
+    "input": "unreadable",
+    "partial": false,
+    "marks_wrong": -1.0
+   }
+  },
+  {
+   "item_id": "jee_main-2025-2025-04-02-p1-s1-chemistry-65",
+   "subject": "chemistry",
+   "qtype": "single_correct",
+   "predicted": "D",
+   "gold": "B",
+   "verified": true,
+   "marks": -1.0,
+   "max_marks": 4.0,
+   "seconds": 572.9,
+   "tokens": 33264,
+   "detail": {
+    "input": "vlm",
+    "partial": false,
+    "attempts": [
+     "B",
+     "D"
+    ],
+    "truncated": true,
+    "tool_calls": 0,
+    "independent": [
+     "D",
+     "D"
     ],
     "marks_wrong": -1.0,
     "stop_reason": "verified"
