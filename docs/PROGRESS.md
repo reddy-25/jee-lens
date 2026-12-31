@@ -131,3 +131,22 @@ questions spanning a page break get two), one VLM call per question. Mean 13.9 s
 per question; 17 minutes for the paper. 2 of 75 came back unreadable (empty text); 58 of the 60 MCQs came back
 with all four options. Known miss: an inline reaction scheme printed as an image ("consider the above
 reaction") is dropped from the text.
+
+**Ablation ladder on a JEEBench sample** (12 JEE (Advanced) 2016–2023 questions, 4 per subject, types
+stratified, seed 11: 3 single-correct, 3 multi-correct, 3 integer, 3 numerical; JEE (Advanced) 2023
+marking by type: MCQ +3/−1, multi-correct +4/−2 with partial marks, integer +4/0, numerical +3/0; maximum 42).
+Input is JEEBench's LaTeX text, so the reader is not involved.
+
+| config | what it adds | score /42 | accuracy | hit token cap | tool calls | p50 s/question |
+|---|---|---|---|---|---|---|
+| `single` | one qwen3:4b call, generalist prompt | 25 | 7/12 | 7 | – | 161 |
+| `rag` | + 4 NCERT excerpts (dense search) | 36 | 10/12 | 5 | – | 147 |
+| `rag_tools` | + tools (top-4 by embedding) | 35 | 10/12 | 4 | **0** | 117 |
+
+Reading it honestly: with 12 questions, one question is 3–4 marks. `single` → `rag` changed 3 questions from
+wrong to right and none the other way. All three had run into the 6,144-token cap without RAG; with the
+excerpts in context the model reached a FINAL answer sooner. `rag` → `rag_tools` changed one question each way,
+which is a measure of run-to-run noise (sampling temperature > 0). The model **never called a tool** in 12
+questions even though 4 were offered each time: qwen3:4b (thinking) prefers to work everything out in its
+reasoning. Tools help only if the model calls them, so this run tells us nothing about their value on JEE
+problems.
