@@ -58,7 +58,32 @@ the same 240 queries, without a held-out set.
 ## Evals
 
 <!-- EVALS:START -->
-Results are being filled in as the runs finish; see docs/PROGRESS.md.
+Every run is resumable (each scored question is a row in Postgres), runs in chunks under the machine-wide
+lock, and is scored with the real marking scheme, including multi-correct partial marks and negative marks.
+Two policies are reported: answer everything, or leave unverified answers blank where a wrong answer costs
+marks.
+
+**Ablation ladder**: 12 JEE (Advanced) questions from JEEBench, 4 per subject, stratified by type (seed 11),
+maximum 42 marks.
+
+| config | adds | score /42 | correct | hit token cap | tool calls |
+|---|---|---|---|---|---|
+| `single` | one model call | 25 | 7/12 | 7 | – |
+| `rag` | + 4 NCERT excerpts | 36 | 10/12 | 5 | – |
+| `rag_tools` | + tools offered | 35 | 10/12 | 4 | 0 |
+
+Retrieval helped in the most mechanical way: the three questions it fixed had all run out of reasoning
+tokens without the excerpts. Tools did nothing because the model never called one. Going from `rag` to
+`rag_tools` changed one question each way, which shows the run-to-run noise. At this sample size a difference
+of one question (3–4 marks) means nothing.
+
+**Reading papers**: a JEE (Main) paper with no text layer (75 questions, 101 crops) transcribed at a median
+10.7 s per question, with 2 unreadable. A scanned JEE (Advanced) paper (2019 Paper 1, 28 pages) read page by
+page gave 48 of 54 questions; token-set similarity to JEEBench's text was 82.7 on average, and there was one
+invented question, which the assembler now rejects.
+
+**Citations**: 33 of 61 citations (54 %) quoted the cited page verbatim. The others were formulas or
+paraphrases presented as quotes; the check rejects them and the UI shows them struck out.
 <!-- EVALS:END -->
 
 ## MCP and tool selection

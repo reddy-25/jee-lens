@@ -13,6 +13,8 @@ vlm-paper --year 2019 --paper 1 --store
 # Citation validity on stored solve runs (explainer + cite_check only)
 eval-citations --runs 30 --save
 eval --name jb12-specialists --source jeebench --per-subject 4 --config specialists --limit 8
+# One full solve of a question written for this project (with explanation), for the README screenshot
+solve --text "A ball is thrown at 20 m/s at 30 degrees above the horizontal (g = 10 m/s^2). What is its horizontal range in metres? (A) 20 (B) 20√3 (C) 40 (D) 40√3"
 eval --name jb12-full --source jeebench --per-subject 4 --config full --limit 6
 # Whole JEE (Main) paper, official NTA key, full system
 eval --name main-2025-04-02-s1-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm --config full --limit 15
