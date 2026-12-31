@@ -168,3 +168,21 @@ assembler now treats a one-page subject that both neighbouring pages contradict 
 duplicate. The first full read assembled to 2 questions because numbers came back as "Q.1"/"Q7"; page reads
 are cached in MinIO, so the fixed assembler re-ran without new VLM calls (only the 4 failed pages were retried).
 The stored records (with JEEBench answers) make 2019 Paper 1 scoreable; it is not scored in this run.
+
+**Citation validity** (`jee-lens eval-citations --runs 30 --save`: the explainer, gemma3:4b, re-run on every
+stored solve run that has retrieved excerpts; 25 qualified, mostly the `rag` / `rag_tools` eval runs).
+A citation is valid when its quoted phrase is found on the cited excerpt's pages (rapidfuzz partial ratio ≥ 85).
+
+| | |
+|---|---|
+| explanations | 25 (p50 23 s each) |
+| citations | 61 (2.4 per explanation); 1 pointed at an excerpt that does not exist |
+| valid | **33 of 61 (54 %)** |
+| explanations with at least one valid citation | 16 of 25; 5 cited nothing |
+
+The rejected ones are not near misses: the explainer "quotes" a formula it wrote itself
+(`D_2 = 4D_1`, score 0) or paraphrases the textbook (scores 50–79). This is what the check is for. The UI shows
+them struck out and the text keeps only verified references. A 4B explainer quotes verbatim about half the
+time; a stronger explainer, or extracting quotes by span instead of asking for them, is the obvious next step.
+The explanations generated here were stored on the runs (they were solved with the explainer off), so the UI
+can replay them.

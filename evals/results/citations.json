@@ -1,0 +1,189 @@
+{
+ "model": "gemma3:4b",
+ "threshold": 85.0,
+ "explanations": 25,
+ "citations": 61,
+ "valid": 33,
+ "validity_rate": 0.541,
+ "citations_per_explanation": 2.44,
+ "explanations_with_a_valid_citation": 16,
+ "citations_to_missing_excerpt": 1,
+ "seconds_p50": 23.3,
+ "runs": [
+  {
+   "run_id": "c4a542e9-8853-4540-816b-241f1576b4f6",
+   "citations": 2,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 20.1
+  },
+  {
+   "run_id": "2493f1ee-b41c-4e5b-8d76-83a055cedbcb",
+   "citations": 2,
+   "valid": 1,
+   "bad_ref": 0,
+   "seconds": 20.1
+  },
+  {
+   "run_id": "d75f1028-ea32-44c4-98cb-075677ea2865",
+   "citations": 2,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 13.4
+  },
+  {
+   "run_id": "b64fd3e3-f3e0-42d9-a060-3f24fed2ec55",
+   "citations": 4,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 20.2
+  },
+  {
+   "run_id": "d7726569-ad62-44d0-bc1a-3e73aeb49570",
+   "citations": 4,
+   "valid": 1,
+   "bad_ref": 0,
+   "seconds": 24.2
+  },
+  {
+   "run_id": "1c20914b-d3d0-4fb3-8366-79f975f66133",
+   "citations": 3,
+   "valid": 3,
+   "bad_ref": 0,
+   "seconds": 23.3
+  },
+  {
+   "run_id": "a93db50f-1908-4b95-98b6-851369b1c797",
+   "citations": 4,
+   "valid": 1,
+   "bad_ref": 0,
+   "seconds": 23.0
+  },
+  {
+   "run_id": "4399115e-1fed-40d6-98b9-12592153abc0",
+   "citations": 4,
+   "valid": 3,
+   "bad_ref": 0,
+   "seconds": 19.2
+  },
+  {
+   "run_id": "001d52d9-5bdc-456d-b5c1-e30effb04249",
+   "citations": 4,
+   "valid": 1,
+   "bad_ref": 0,
+   "seconds": 27.8
+  },
+  {
+   "run_id": "b1fa898c-84bd-4281-85b8-dd4c1265abcb",
+   "citations": 0,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 40.8
+  },
+  {
+   "run_id": "9ae9ddee-e472-4471-afa1-ea2518a5193d",
+   "citations": 2,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 21.7
+  },
+  {
+   "run_id": "cf87e97d-7841-47ad-9fde-ea6915351e89",
+   "citations": 2,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 28.6
+  },
+  {
+   "run_id": "ff513a75-f0ed-4a20-b9b9-976ca8cb0bd7",
+   "citations": 3,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 18.2
+  },
+  {
+   "run_id": "560b4542-1324-4188-94e2-eb27c3b4d9bc",
+   "citations": 4,
+   "valid": 4,
+   "bad_ref": 0,
+   "seconds": 15.9
+  },
+  {
+   "run_id": "c19a937e-2380-4e66-a56f-403d66377043",
+   "citations": 2,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 15.5
+  },
+  {
+   "run_id": "9205701c-ce96-4d80-bf09-7a3122643b1e",
+   "citations": 4,
+   "valid": 3,
+   "bad_ref": 0,
+   "seconds": 25.0
+  },
+  {
+   "run_id": "1479f73f-efb4-4998-9100-cab8fb441fde",
+   "citations": 4,
+   "valid": 1,
+   "bad_ref": 0,
+   "seconds": 34.1
+  },
+  {
+   "run_id": "3c5a7239-1b15-45d3-95e7-41a47cc52df3",
+   "citations": 4,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 19.9
+  },
+  {
+   "run_id": "2156892d-3b82-46a4-92b5-5d62d55ae9cf",
+   "citations": 0,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 40.8
+  },
+  {
+   "run_id": "b910f618-2bb1-4f28-aa07-e77e2613da6d",
+   "citations": 3,
+   "valid": 3,
+   "bad_ref": 0,
+   "seconds": 38.5
+  },
+  {
+   "run_id": "50abb3c8-d8ff-428c-a970-18be2ba3947d",
+   "citations": 0,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 39.7
+  },
+  {
+   "run_id": "866ce384-b429-447b-80df-c4de52aee2df",
+   "citations": 0,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 40.3
+  },
+  {
+   "run_id": "97714b87-fe0f-4a0a-9cac-206c0a4c2164",
+   "citations": 2,
+   "valid": 2,
+   "bad_ref": 0,
+   "seconds": 20.5
+  },
+  {
+   "run_id": "5bd95cbf-1ddc-425d-8834-858392e04cca",
+   "citations": 0,
+   "valid": 0,
+   "bad_ref": 0,
+   "seconds": 41.2
+  },
+  {
+   "run_id": "5c64f2c0-5c35-403d-a148-bd72df39b787",
+   "citations": 2,
+   "valid": 0,
+   "bad_ref": 1,
+   "seconds": 23.8
+  }
+ ]
+}
