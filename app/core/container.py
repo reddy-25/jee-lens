@@ -56,9 +56,7 @@ def build_llm(settings: Settings) -> tuple[LLM, httpx.AsyncClient]:
     if settings.llm_backend == "openai":
         client = httpx.AsyncClient(base_url=settings.llm_url, timeout=settings.llm_timeout_s)
         return OpenAIChat(client, settings.llm_api_key.get_secret_value()), client
-    client = httpx.AsyncClient(
-        base_url=settings.llm_url or settings.ollama_url, timeout=settings.llm_timeout_s
-    )
+    client = httpx.AsyncClient(base_url=settings.ollama_url, timeout=settings.llm_timeout_s)
     return OllamaChat(client, settings.llm_num_ctx), client
 
 

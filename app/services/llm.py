@@ -171,7 +171,13 @@ class OpenAIChat:
 
     async def _post(self, body: dict[str, Any]) -> httpx.Response:
         for attempt in range(self._max_retries + 1):
-            r = await self._client.post("/chat/completions", json=body, headers=self._headers)
+            try:
+                r = await self._client.post("/chat/completions", json=body, headers=self._headers)
+            except (httpx.ConnectError, httpx.RemoteProtocolError):  # dropped connection: transient
+                if attempt >= 2:
+                    raise
+                await asyncio.sleep(2.0 * 2**attempt)
+                continue
             if r.status_code not in (429, 503) or attempt == self._max_retries:
                 return r
             try:

@@ -25,10 +25,10 @@ dated log, the numbers and what is left, and docs/writeup.md for the summary.
                        │ /search  /documents  /questions  /ingestion/*  /health  /ready          │
                        └───────┬───────────────┬────────────────┬──────────────────┬──────────────┘
                                │               │                │                  │
-                     Postgres + pgvector    Redis (RQ)       MinIO (S3)     LiteLLM gateway / Ollama
-                     docs, pages, chunks,   ingestion        PDFs, page     qwen3-vl:4b, qwen3:4b,
-                     questions, jobs,       queue            images         gemma3:4b, nomic-embed-text,
-                     runs, evals                                            cloud models if keys exist
+                     Postgres + pgvector    Redis (RQ)       MinIO (S3)     LiteLLM gateway (:8090)
+                     docs, pages, chunks,   ingestion        PDFs, page     gemini-flash, gpt-oss-120b/20b,
+                     questions, jobs,       queue            images         qwen3.8-27b, llama-3.3-70b;
+                     runs, evals                                            Ollama: nomic-embed-text
                                ▲               │
                                └── workers ◄───┘   (PDF → pages → chunks → embeddings; paper parsing;
                                                     VLM captioning; eval runs)
@@ -44,7 +44,7 @@ dated log, the numbers and what is left, and docs/writeup.md for the summary.
 | Workers (RQ on Redis) | Everything slow or bursty: ingestion, VLM page captioning, embedding backfills, eval runs. |
 | Postgres + pgvector | Single store for metadata, text, vectors (HNSW) and full-text (tsvector/GIN). One system to back up and reason about. |
 | MinIO | Original PDFs and rendered page images (local S3; any S3 in production). |
-| Model gateway | LiteLLM in front of Ollama (local) and cloud models; per-agent model choice is configuration, not code. |
+| Model gateway | The shared LiteLLM gateway (default since 2026-12-31) in front of free hosted models (Groq with Cloudflare fallback, Gemini, Cloudflare) and local Ollama; per-agent model choice is configuration, not code. Direct Ollama stays as a backend option. See §2.11. |
 | MCP server | Exposes the same tools to external agents and to our own orchestrator; the whole solver is also a tool. |
 | OpenTelemetry | One trace per request/job; spans per agent step, tool call, retrieval and model call, with token counts. |
 
@@ -83,6 +83,9 @@ reason (max 2 re-solves) → explanation whose every citation is re-checked agai
   dense search fails with 503 while sparse-only search keeps working; Postgres/Redis/S3 down → `/ready` 503.
 - **Errors** are typed (`NotFoundError`→404, `ValidationError`→422, `DependencyError`→503) and logged as
   structured JSON with the trace id.
+- **Hosted models**: 429/503 are retried after `retry-after`; Groq's 400 `tool_use_failed` gets one retry
+  with a note. A provider that is still out of quota or down raises `ProviderUnavailableError`: a solve
+  fails with 503, and an eval stops, keeps what finished and resumes by name later (the item is not scored 0).
 
 ### 1.5 Scaling
 
@@ -222,9 +225,9 @@ verifier --fail & exhausted--> explainer(verified=false) → END
   the top-k tool schemas are sent to the model. Measured: tool recall@k against a labelled set and prompt
   tokens saved vs. sending all schemas.
 
-As built (M2):
+As built (M2; the hosted defaults since 2026-12-31 are in §2.11, the local models are listed here):
 
-| Agent | Model (default) | Notes |
+| Agent | Model (local) | Notes |
 |---|---|---|
 | reader | qwen3-vl:4b | Prefilled with an empty think block + `{"text": "` so it transcribes without its ~3k-token reasoning (90 s → 15 s per crop) and stays on the JSON shape; one repair retry. Also returns subject and type. Text with hints skips the model; text without hints is classified by qwen3:4b. |
 | researcher | none (hybrid search) | Subject filter, falls back to unfiltered; exercises excluded; top 4 chunks, 1,200 chars each. |
@@ -283,6 +286,30 @@ API at `/ui`: question text and/or photo, optional subject/type, streamed agent 
 citations that open the cited NCERT page image (`/pages/{doc_id}/{page}/image`); failed citations are shown
 struck out. `?run=<id>` replays a stored solve run. Chosen over a Vite/React build to keep the compose demo
 to one image; the trade-off is a CDN dependency at view time.
+
+### 2.11 Model gateway (2026-12-31)
+
+The default backend is the shared LiteLLM gateway (`JEE_LLM_BACKEND=openai`, `JEE_LLM_URL=
+http://localhost:8090/v1`, `http://host.docker.internal:8090/v1` from containers, master key in the local
+`.env` only). Why: the local 4B models need ~5 min per full-system question on a laptop (median 294 s) and
+hold the machine-wide heavy lock; free hosted models are ~10x faster and much stronger, and the gateway
+gives every side project one key, one place for fallbacks, and the same OpenAI dialect for local models.
+
+| Agent | Gateway model | Provider (fallback) |
+|---|---|---|
+| reader | `gemini-flash` | Gemini (vision) |
+| classifier | `gpt-oss-20b` | Groq (Cloudflare) |
+| solvers | `gpt-oss-120b` | Groq (Cloudflare) |
+| verifier | `qwen3.8-27b` | Groq (Cloudflare): a different model family from the solver |
+| explainer | `llama-3.3-70b` | Cloudflare |
+| embeddings | `nomic-embed-text` | local Ollama, unchanged (the index was built with it) |
+
+Agents use different models because free tiers rate-limit per model (Groq ~100 requests/day and 8k
+tokens/min each). Each step records the provider:model that actually answered (`x-litellm-model-name` /
+`x-litellm-model-api-base`), so a gateway fallback is visible in solve runs and eval results; eval runs
+store the per-agent models in their config. Hosted APIs ignore assistant prefill, so the reader accepts a
+complete JSON object as well as the prefilled continuation. `JEE_LLM_BACKEND=ollama` with the local tags
+above talks to Ollama directly and is how the local baselines were measured.
 
 ---
 

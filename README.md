@@ -32,10 +32,21 @@ Design (HLD + LLD + milestones): [docs/DESIGN.md](docs/DESIGN.md). Corpus source
 
 ## Run it
 
-Needs Docker and [Ollama](https://ollama.com) on the host with `nomic-embed-text` pulled.
+Needs Docker, [Ollama](https://ollama.com) on the host with `nomic-embed-text` pulled (embeddings stay local),
+and an OpenAI-compatible model gateway for the agents. The default is a LiteLLM proxy on `localhost:8090`
+that routes each model name to a free hosted provider:
+
+| Agent | Model (gateway name) | Provider |
+|---|---|---|
+| reader (photo → LaTeX) | `gemini-flash` | Gemini (vision) |
+| classifier | `gpt-oss-20b` | Groq, falls back to Cloudflare |
+| subject solvers | `gpt-oss-120b` | Groq, falls back to Cloudflare |
+| verifier | `qwen3.8-27b` | Groq, falls back to Cloudflare |
+| explainer | `llama-3.3-70b` | Cloudflare Workers AI |
 
 ```bash
-cp .env.example .env && docker compose up -d      # postgres :8432, redis :8479, minio :8490, api :8401
+cp .env.example .env      # then set JEE_LLM_API_KEY to your gateway key (.env is gitignored)
+docker compose up -d      # postgres :8432, redis :8479, minio :8490, api :8401
 python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/jee-lens fetch                           # official sources → MinIO + corpus/manifest.json
 .venv/bin/jee-lens register                        # manifest → documents table
@@ -43,9 +54,10 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 curl 'localhost:8401/search?q=range+of+a+projectile&subject=physics'
 ```
 
-`jee-lens ingest --sync` runs ingestion in-process instead of through the queue.
-
-Solving needs `qwen3:4b`, `qwen3-vl:4b` and `gemma3:4b` in Ollama:
+`jee-lens ingest --sync` runs ingestion in-process instead of through the queue. Any OpenAI-compatible
+endpoint works (set `JEE_LLM_URL` and the `JEE_*_MODEL` names). Fully local instead: `JEE_LLM_BACKEND=ollama`
+with `JEE_READER_MODEL=qwen3-vl:4b`, `JEE_CLASSIFIER_MODEL`/`JEE_SOLVER_MODEL`/`JEE_VERIFIER_MODEL=qwen3:4b`
+and `JEE_EXPLAINER_MODEL=gemma3:4b` pulled in Ollama (how the local baselines below were measured).
 
 ```bash
 .venv/bin/jee-lens solve --text "A ball is thrown at 20 m/s at 30° (g = 10 m/s²). Range in m? (A) 20 (B) 20√3 (C) 40 (D) 40√3"
@@ -90,7 +102,8 @@ docker compose up -d mcp                    # streamable HTTP at http://localhos
 .venv/bin/jee-lens eval --name main-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm
 .venv/bin/jee-lens eval-report --name jb12-full           # → evals/results/jb12-full.json
 .venv/bin/jee-lens eval-tools                             # tool-selection recall@k and schema tokens
-.venv/bin/python scripts/eval_driver.py scripts/eval_plan.txt   # the whole plan, in chunks
+.venv/bin/python scripts/eval_driver.py scripts/eval_plan.txt   # the local plan, in chunks
+.venv/bin/python scripts/eval_driver.py --hosted scripts/eval_plan_hosted.txt   # through the gateway
 ```
 
 ## Status

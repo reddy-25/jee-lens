@@ -10,9 +10,15 @@ x-app-env: &app-env
   JEE_RERANKER_URL: ${JEE_RERANKER_URL:-}
   JEE_OTEL_ENDPOINT: ${JEE_OTEL_ENDPOINT:-}
   JEE_LOG_LEVEL: ${JEE_LOG_LEVEL:-INFO}
-  JEE_LLM_BACKEND: ${JEE_LLM_BACKEND:-ollama}
-  JEE_LLM_URL: ${JEE_LLM_URL_DOCKER:-}
+  # Shared LiteLLM gateway on the host (JEE_LLM_BACKEND=ollama for fully local; see .env.example)
+  JEE_LLM_BACKEND: ${JEE_LLM_BACKEND:-openai}
+  JEE_LLM_URL: ${JEE_LLM_URL_DOCKER:-http://host.docker.internal:8090/v1}
   JEE_LLM_API_KEY: ${JEE_LLM_API_KEY:-}
+  JEE_READER_MODEL: ${JEE_READER_MODEL:-gemini-flash}
+  JEE_CLASSIFIER_MODEL: ${JEE_CLASSIFIER_MODEL:-gpt-oss-20b}
+  JEE_SOLVER_MODEL: ${JEE_SOLVER_MODEL:-gpt-oss-120b}
+  JEE_VERIFIER_MODEL: ${JEE_VERIFIER_MODEL:-qwen3.8-27b}
+  JEE_EXPLAINER_MODEL: ${JEE_EXPLAINER_MODEL:-llama-3.3-70b}
 
 services:
   postgres:

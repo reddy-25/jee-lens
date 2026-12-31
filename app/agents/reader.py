@@ -139,7 +139,9 @@ class ReaderAgent:
             )
             results.append(res)
             try:
-                out = _VisionOut.model_validate(json.loads(json_object(prefix + res.content)))
+                # Hosted APIs ignore the prefill and return the whole object.
+                raw = res.content if '"text"' in res.content[:60] else prefix + res.content
+                out = _VisionOut.model_validate(json.loads(json_object(raw)))
             except (json.JSONDecodeError, ValidationError) as exc:
                 messages = [
                     *messages,

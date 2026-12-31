@@ -58,21 +58,23 @@ class Settings(BaseSettings):
     otel_endpoint: str = ""
     service_name: str = "jee-lens"
 
-    # Model gateway. "ollama" talks to Ollama's /api/chat; "openai" talks to any OpenAI-compatible
-    # endpoint (a LiteLLM proxy in front of cloud models). Per-agent model choice is configuration.
-    llm_backend: str = "ollama"
-    llm_url: str = ""
+    # Model gateway. "openai" (default) talks to any OpenAI-compatible endpoint: the shared LiteLLM gateway,
+    # which routes each model name to a free hosted provider (Groq, falling back to Cloudflare; Gemini) or
+    # to local Ollama. "ollama" talks to Ollama's /api/chat at ollama_url directly (fully local).
+    # Agents are spread across models because free tiers rate-limit per model.
+    llm_backend: str = "openai"
+    llm_url: str = "http://localhost:8090/v1"
     llm_api_key: SecretStr = SecretStr("")
     llm_timeout_s: float = 600.0
     llm_num_ctx: int = 16384
-    reader_model: str = "qwen3-vl:4b"
-    classifier_model: str = "qwen3:4b"
-    solver_model: str = "qwen3:4b"
+    reader_model: str = "gemini-flash"
+    classifier_model: str = "gpt-oss-20b"
+    solver_model: str = "gpt-oss-120b"
     maths_model: str = ""
     physics_model: str = ""
     chemistry_model: str = ""
-    verifier_model: str = "qwen3:4b"
-    explainer_model: str = "gemma3:4b"
+    verifier_model: str = "qwen3.8-27b"
+    explainer_model: str = "llama-3.3-70b"
 
     # Per-solve budgets (design §1.4): exceeding any returns the best candidate with verified=false.
     solve_max_resolves: int = 2

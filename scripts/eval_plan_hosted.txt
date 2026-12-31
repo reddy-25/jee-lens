@@ -1,0 +1,13 @@
+# Hosted eval plan through the shared LiteLLM gateway (models in .env / .env.example; no heavy lock):
+#   python scripts/eval_driver.py --hosted scripts/eval_plan_hosted.txt
+# A chunk that runs out of free quota exits 3 and is resumed by rerunning the plan (runs resume by name).
+# Ablation ladder on the same 12 JEEBench questions as the local jb12-* runs
+eval --name jb12-single-gw --source jeebench --per-subject 4 --config single --limit 12
+eval --name jb12-rag-gw --source jeebench --per-subject 4 --config rag --limit 12
+eval --name jb12-rag_tools-gw --source jeebench --per-subject 4 --config rag_tools --limit 6
+eval --name jb12-specialists-gw --source jeebench --per-subject 4 --config specialists --limit 6
+eval --name jb12-full-gw --source jeebench --per-subject 4 --config full --limit 6
+# JEE (Advanced) 2023 Paper 1: the questions with a JEEBench gold answer
+eval --name adv-2023-p1-gw --exam jee_advanced --year 2023 --paper 1 --input jeebench --config full --limit 8
+# Whole JEE (Main) 2025-04-02 shift 1 paper (75 questions, VLM-read and cached), official NTA key
+eval --name main-2025-04-02-s1-gw --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm --config full --limit 10
