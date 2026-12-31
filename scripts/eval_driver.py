@@ -20,7 +20,7 @@ from pathlib import Path
 
 LOCK = Path.home() / ".ai-projects-heavy.lock"
 PAUSE_S = 150
-POLL_S = 120
+POLL_S = 30
 
 
 def acquire(label: str) -> None:

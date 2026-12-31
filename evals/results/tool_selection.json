@@ -152,5 +152,19 @@
     ]
    }
   ]
+ },
+ "tokens": {
+  "model": "qwen3:4b",
+  "requests": 52,
+  "tools": 9,
+  "schema_tokens_all": 1220.3,
+  "schema_tokens_top1": 216.3,
+  "saved_top1": 0.823,
+  "schema_tokens_top2": 359.7,
+  "saved_top2": 0.705,
+  "schema_tokens_top3": 486.3,
+  "saved_top3": 0.602,
+  "schema_tokens_top5": 735.4,
+  "saved_top5": 0.397
  }
 }

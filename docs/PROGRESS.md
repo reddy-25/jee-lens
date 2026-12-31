@@ -66,3 +66,48 @@ Decisions taken on the user's behalf:
 - `think=false` is kept as a config switch but not used in ablations, because this model ignores it.
 
 Left for later milestones: eval harness and numbers (M3), MCP server + tool-selection measurements (M4), UI (M5).
+
+## 2026-12-31: retrieval re-check on the full corpus
+
+Same check as M1 (NCERT exercise questions as queries, hit = explanatory chunk from the question's own
+chapter, subject filter on, no reranker), now over all 74 chapters: 240 queries from 55 chapters.
+
+| mode | recall@1 | recall@5 | recall@10 | MRR |
+|---|---|---|---|---|
+| sparse (FTS) | 0.408 | 0.679 | 0.804 | 0.532 |
+| dense (pgvector) | **0.733** | **0.908** | 0.946 | **0.811** |
+| hybrid RRF, equal weights | 0.708 | 0.858 | 0.929 | 0.778 |
+| hybrid RRF, sparse weight 0.5 | 0.721 | 0.879 | 0.950 | 0.794 |
+| hybrid RRF, sparse weight 0.25 | 0.717 | 0.887 | **0.954** | 0.797 |
+
+By subject (recall@5, equal-weight hybrid): physics sparse 0.70 / dense 0.93 / hybrid 0.89; chemistry
+0.79 / 0.93 / 0.92; maths (26 queries) **0.27** / 0.73 / 0.50. With 20 chapters hybrid won (M1); with the
+full corpus keyword search confuses chapters that share vocabulary, and it is nearly useless for maths.
+
+Decisions: `/search` stays hybrid (people type keywords) with sparse weight 0.5 (better than equal weights
+on every metric); the researcher agent, whose queries are whole questions, uses **dense** search. Caveat: the
+weights were compared on these same 240 queries; there is no held-out set.
+
+## 2026-12-31: milestone 4 (MCP server), measurements in progress
+
+- `jee-lens mcp` (stdio) and `jee-lens mcp --http` / compose service `mcp` on 127.0.0.1:8402 (`/mcp`).
+  Tools: sympy, unit_convert, dimensions, physical_constant, element_info, molecule_info, search_textbook,
+  past_paper_lookup, solve_question, select_tools. Checked with the SDK client over both transports.
+- Tool selection (nomic-embed-text, cosine between request and "name: description"), 52 labelled requests
+  written for this (`evals/data/tool_requests.jsonl`), 9 rankable tools:
+  **recall@1 0.750, recall@2 0.904, recall@3 0.923, recall@5 0.981, MRR 0.849**. Most top-1 misses rank
+  `solve_question` first: its description ("solve a JEE question end to end") attracts any maths request.
+  Descriptions were not tuned against this set.
+- Prompt tokens the tool schemas cost (qwen3:4b's real `prompt_eval_count` with the schemas minus without,
+  averaged over the 52 requests, prefix cache defeated with a nonce):
+
+  | tools sent | schema tokens | saved vs all | recall@k |
+  |---|---|---|---|
+  | all 9 | 1,220 | | 1.000 |
+  | top 1 | 216 | 82 % | 0.750 |
+  | top 2 | 360 | 71 % | 0.904 |
+  | top 3 | 486 | **60 %** | **0.923** |
+  | top 5 | 735 | 40 % | 0.981 |
+
+  With 9 tools the absolute saving is small (~730 tokens at k=3); it grows linearly with the catalogue, which is
+  the case for MCP clients that connect several servers. k=3 is the default trade-off.
