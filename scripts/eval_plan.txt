@@ -1,20 +1,19 @@
 # Eval plan (see docs/PROGRESS.md for the setup and results). Lines run in order; runs resume by name.
 # M4: tool selection recall@k + real prompt tokens with all vs top-k schemas, and the MCP client demo
-eval-tools
 mcp-demo "What is the de Broglie wavelength of an electron accelerated through 150 V? Use the physical constants and give the answer in nanometres."
 # M3
 # VLM transcription of the JEE (Main) paper, cached in questions.metadata.vlm
 eval --name main-2025-04-02-s1-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm --prepare-only
 # Ablation ladder on a stratified JEEBench sample (4 per subject, seed 11)
-eval --name jb12-single --source jeebench --per-subject 4 --config single --limit 6
-eval --name jb12-rag --source jeebench --per-subject 4 --config rag --limit 6
-eval --name jb12-rag_tools --source jeebench --per-subject 4 --config rag_tools --limit 6
-eval --name jb12-specialists --source jeebench --per-subject 4 --config specialists --limit 6
-eval --name jb12-full --source jeebench --per-subject 4 --config full --limit 4
+eval --name jb12-single --source jeebench --per-subject 4 --config single --limit 12
+eval --name jb12-rag --source jeebench --per-subject 4 --config rag --limit 12
+eval --name jb12-rag_tools --source jeebench --per-subject 4 --config rag_tools --limit 8
+eval --name jb12-specialists --source jeebench --per-subject 4 --config specialists --limit 8
+eval --name jb12-full --source jeebench --per-subject 4 --config full --limit 6
 # Whole JEE (Main) paper, official NTA key, full system
-eval --name main-2025-04-02-s1-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm --config full --limit 10
+eval --name main-2025-04-02-s1-full --exam jee_main --year 2025 --exam-date 2025-04-02 --shift 1 --input vlm --config full --limit 15
 # JEE (Advanced) 2023 Paper 1: the 31 of 51 questions with a usable public (JEEBench) gold answer
-eval --name adv-2023-p1-full --exam jee_advanced --year 2023 --paper 1 --input jeebench --config full --limit 6
+eval --name adv-2023-p1-full --exam jee_advanced --year 2023 --paper 1 --input jeebench --config full --limit 8
 # VLM reading of a scanned paper (no text layer): recovery and transcription fidelity vs JEEBench
 vlm-paper --year 2019 --paper 1 --store
 # Citation validity on stored solve runs (explainer + cite_check only)

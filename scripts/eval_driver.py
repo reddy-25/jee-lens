@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 LOCK = Path.home() / ".ai-projects-heavy.lock"
-PAUSE_S = 150
+PAUSE_S = 60
 POLL_S = 30
 
 
