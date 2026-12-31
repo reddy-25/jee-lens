@@ -93,6 +93,15 @@ several MCP servers, which is where this approach is useful.
   multi-correct question as wrong. Caught before any eval ran, because the gold answers failed the same
   normaliser.
 
+- **Eval ids that collided.** JEEBench numbers questions per paper, so `jeebench-51` named two different
+  questions and the second result was silently dropped by `ON CONFLICT DO NOTHING`. The ids now carry the
+  paper, and a run refuses duplicate ids.
+- **Reading a scanned paper.** The first full read of JEE (Advanced) 2019 Paper 1 (28 pages, 25 s a page)
+  assembled to 2 questions. The VLM wrote question numbers as "Q.1" or "Q7" and the parser wanted integers.
+  Four pages came back as invalid JSON, and on a page with only marking instructions the VLM invented a
+  maths question. Page reads are now cached, so fixing the assembler cost no VLM time. A one-page subject
+  change that both neighbouring pages contradict is treated as a misread.
+
 ## Limits
 
 - 4B models on a laptop: a hard question takes 2–6 minutes and can run out of its token cap. Sample sizes

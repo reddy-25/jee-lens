@@ -165,7 +165,12 @@ async def paper_items(
         questions = [q for q in questions if str(q.exam_date) == exam_date]
     if shift:
         questions = [q for q in questions if q.shift == shift]
-    jb = {int(r["index"]): r for r in load_jeebench(c)} if source in ("auto", "jeebench") else {}
+    # JEEBench numbers questions per paper: only this paper's rows may be looked up by index.
+    jb = (
+        {int(r["index"]): r for r in load_jeebench(c) if r["description"] == f"JEE Adv {year} Paper {paper}"}
+        if source in ("auto", "jeebench") and exam == "jee_advanced"
+        else {}
+    )
     items: list[EvalItem] = []
     for q in questions:
         if q.metadata.get("dropped"):

@@ -224,7 +224,9 @@ async def _vlm_paper(c: Container, args: argparse.Namespace) -> None:
     doc_id = f"jee-advanced-{args.year}-p{args.paper}"
     report = await svc.read_paper(doc_id, pages, store=args.store)
     records = report.pop("records")
-    jb = {int(r["index"]): r["question"] for r in load_jeebench(c)}
+    # JEEBench numbers questions per paper, so only this paper's rows are comparable.
+    paper_name = f"JEE Adv {args.year} Paper {args.paper}"
+    jb = {int(r["index"]): r["question"] for r in load_jeebench(c) if r["description"] == paper_name}
     sims = [
         fuzz.token_set_ratio(r.text, jb[r.metadata["jeebench_index"]])
         for r in records
