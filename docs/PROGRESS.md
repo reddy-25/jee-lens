@@ -150,3 +150,21 @@ which is a measure of run-to-run noise (sampling temperature > 0). The model **n
 questions even though 4 were offered each time: qwen3:4b (thinking) prefers to work everything out in its
 reasoning. Tools help only if the model calls them, so this run tells us nothing about their value on JEE
 problems.
+
+**Reading a scanned JEE (Advanced) paper with the VLM** (2019 Paper 1: 28 scanned pages, no text layer,
+54 questions, `jee-lens vlm-paper --year 2019 --paper 1 --store`). One qwen3-vl:4b call per page at 130 dpi
+returns the subject header, section marking schemes and the questions as JSON; the assembler carries subject
+and section across pages. 25.4 s per page (12 minutes for the paper).
+
+| | |
+|---|---|
+| pages read | 24 of 28; 4 returned malformed JSON twice (3,000 and 6,000-token budgets) |
+| questions recovered | **48 of 54** (physics 15, chemistry 15, maths 18) |
+| JEEBench gold answers attached | 34 of the 37 JEEBench has for this paper |
+| transcription vs JEEBench text | token-set similarity mean **82.7**, median 84, worst 59 (34 matched questions) |
+
+The VLM invented one question: on page 3, which holds only marking instructions, it returned "maths Q1". The
+assembler now treats a one-page subject that both neighbouring pages contradict as a misread and drops the
+duplicate. The first full read assembled to 2 questions because numbers came back as "Q.1"/"Q7"; page reads
+are cached in MinIO, so the fixed assembler re-ran without new VLM calls (only the 4 failed pages were retried).
+The stored records (with JEEBench answers) make 2019 Paper 1 scoreable; it is not scored in this run.
