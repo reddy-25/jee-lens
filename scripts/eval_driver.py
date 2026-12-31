@@ -71,19 +71,26 @@ def main(plan_path: str) -> None:
         args = shlex.split(line)
         once = "--prepare-only" in args
         limit = int(args[args.index("--limit") + 1]) if "--limit" in args else 0
+        failed = False
         while True:
             acquire(" ".join(args[:3]))
             try:
                 print(f"[{datetime.now():%H:%M}] {line}", flush=True)
                 processed = chunk(args)
+            except RuntimeError as exc:
+                # Leave the line out of the done file (a rerun resumes it) and go on with the plan.
+                print(f"FAILED ({exc}): {line}", flush=True)
+                failed = True
+                break
             finally:
                 release()
             # A chunk that did less than its limit has finished the run; no need to come back.
             if once or processed == 0 or (limit and processed < limit):
                 break
             time.sleep(PAUSE_S)
-        with done_file.open("a") as f:
-            f.write(line + "\n")
+        if not failed:
+            with done_file.open("a") as f:
+                f.write(line + "\n")
         time.sleep(PAUSE_S)
 
 
