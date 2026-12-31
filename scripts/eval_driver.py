@@ -70,6 +70,7 @@ def main(plan_path: str) -> None:
             continue
         args = shlex.split(line)
         once = "--prepare-only" in args
+        limit = int(args[args.index("--limit") + 1]) if "--limit" in args else 0
         while True:
             acquire(" ".join(args[:3]))
             try:
@@ -77,7 +78,8 @@ def main(plan_path: str) -> None:
                 processed = chunk(args)
             finally:
                 release()
-            if once or processed == 0:
+            # A chunk that did less than its limit has finished the run; no need to come back.
+            if once or processed == 0 or (limit and processed < limit):
                 break
             time.sleep(PAUSE_S)
         with done_file.open("a") as f:
