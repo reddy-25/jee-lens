@@ -74,3 +74,44 @@ async def test_token_budget_stops_the_loop():
 def test_inline_options_are_split_off_the_stem():
     stem, options = split_inline_options("Range is (A) 20 (B) 20√3 (C) 40 (D) 40√3")
     assert stem == "Range is" and [o.text for o in options] == ["20", "20√3", "40", "40√3"]
+
+
+class _SubjectSearch:
+    """Every chunk in the 'textbook' is physics; filtered searches honour the subject."""
+
+    async def search(self, query, filters=None, top_k=10, mode="hybrid"):  # type: ignore[no-untyped-def]
+        from app.models.domain import ChunkKind, Citation, ScoredChunk, SearchResponse
+
+        subject = getattr(filters, "subject", None)
+        if subject not in (None, "physics"):
+            return SearchResponse(query=query, took_ms=0, reranked=False, results=[])
+        cite = Citation(
+            doc_id="ncert-11-physics-p1-ch03", book_title=None, class_level=11, subject="physics",
+            chapter_number=3, chapter_title=None, section=None, page_start=1, page_end=1,
+            page_label_start=None, page_label_end=None, source_url="",
+        )  # fmt: skip
+        hits = [
+            ScoredChunk(chunk_id=i, content="projectile", kind=ChunkKind.TEXT, heading=None, citation=cite)
+            for i in range(top_k)
+        ]
+        return SearchResponse(query=query, took_ms=0, reranked=False, results=hits)
+
+
+async def test_researcher_overrules_a_misclassified_subject_only_without_a_hint():
+    import time
+
+    from app.models.solve import ReadProblem, SolveState
+
+    agent = ResearcherAgent(search=_SubjectSearch())  # type: ignore[arg-type]
+    problem = ReadProblem(text="A ball is thrown at 20 m/s ...", subject="maths", qtype=QuestionType.SINGLE)
+
+    def state(subject: str | None) -> SolveState:
+        req = SolveRequest(text=problem.text, subject=subject)
+        return SolveState(
+            request=req, deadline=time.time() + 60, token_budget=10**6, max_resolves=0, problem=problem
+        )
+
+    update = await agent.run(state(None))
+    assert update["problem"].subject == "physics" and update["evidence"]
+    hinted = await agent.run(state("maths"))  # the caller said maths: keep it
+    assert "problem" not in hinted

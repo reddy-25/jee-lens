@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections import Counter
 from typing import Any
 
 from app.agents.base import step
@@ -23,10 +24,16 @@ class ResearcherAgent:
     name = "researcher"
 
     def __init__(
-        self, search: SearchService, top_k: int = 4, max_chars: int = 1200, mode: str = "dense"
+        self,
+        search: SearchService,
+        top_k: int = 4,
+        max_chars: int = 1200,
+        mode: str = "dense",
+        overrule_votes: int = 4,
     ) -> None:
         self._search = search
         self._mode = mode
+        self._overrule_votes = overrule_votes
         self._top_k = top_k
         self._max_chars = max_chars
 
@@ -37,6 +44,17 @@ class ResearcherAgent:
             return {"steps": [step(self.name, [], "skipped (RAG off)", started)]}
         query = research_query(problem)
         k = self._top_k * 2
+        note = ""
+        if state.request.subject is None:
+            # The subject came from a 4B classifier; let the textbook overrule it when retrieval is unanimous
+            # enough (a projectile question classified as maths would otherwise get maths excerpts).
+            probe = await self._search.search(query, SearchFilters(), top_k=5, mode=self._mode)
+            votes = Counter(r.citation.subject for r in probe.results if r.citation.subject)
+            if votes:
+                top, n = votes.most_common(1)[0]
+                if top != problem.subject and n >= self._overrule_votes:
+                    note = f"subject {problem.subject} -> {top} ({n}/5 nearest chunks); "
+                    problem = problem.model_copy(update={"subject": top})
         res = await self._search.search(
             query, SearchFilters(subject=problem.subject), top_k=k, mode=self._mode
         )
@@ -54,5 +72,8 @@ class ResearcherAgent:
             )
             for i, c in enumerate(chunks, 1)
         ]
-        summary = "; ".join(e.citation.label() for e in evidence) or "no evidence found"
-        return {"evidence": evidence, "steps": [step(self.name, [], summary, started)]}
+        summary = note + ("; ".join(e.citation.label() for e in evidence) or "no evidence found")
+        update: dict[str, Any] = {"evidence": evidence, "steps": [step(self.name, [], summary, started)]}
+        if note:
+            update["problem"] = problem
+        return update
